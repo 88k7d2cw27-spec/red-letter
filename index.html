@@ -46,6 +46,7 @@ small,.mute{color:var(--mute)}
 <style>
 h1{font-size:1.3rem;margin:0}
 #top{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+#title i{font-style:normal;color:var(--red)}
 #title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-color:transparent;background:none;flex:none}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
@@ -61,7 +62,7 @@ dialog::backdrop{background:#0008}
 #ptext{width:100%;height:40vh;font:inherit;padding:10px;margin:10px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 #msg{min-height:1.4em;text-align:center;margin:10px 0}
 </style>
-<div id="top"><button id="home" class="icon" hidden aria-label="Your books"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title">Red Reader</h1><button id="settings" class="icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"/></svg></button></div>
+<div id="top"><button id="home" class="icon" hidden aria-label="Your books"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title">R<i>e</i>d Reader</h1><button id="settings" class="icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"/></svg></button></div>
 <div id="drop">
   <div class="row">
     <label class="btn primary" for="file">Open a book</label>
@@ -261,9 +262,10 @@ async function reopen(k){
   b.words=b.words.split(' ');
   start(b,k);keep(b,k);
 }
+const BRAND=$('title').innerHTML; /* the name, with its red e */
 function home(){
   if(timer)pause();loadId++;
-  $('reader').hidden=true;$('home').hidden=true;$('drop').hidden=false;document.body.classList.remove('reading');$('msg').textContent='';$('title').textContent='Red Reader';
+  $('reader').hidden=true;$('home').hidden=true;$('drop').hidden=false;document.body.classList.remove('reading');$('msg').textContent='';$('title').innerHTML=BRAND;
   shelf();
 }
 
@@ -648,6 +650,7 @@ for(const name in HOT){
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>theme());
 function look(){
   const shade=isDark()?1:0;
+  document.documentElement.style.setProperty('--red',HOT.red[shade]);
   for(const el of $('hots').children){
     el.style.setProperty('--c',HOT[el.value][shade]);
     if(el.checked)document.documentElement.style.setProperty('--hot',HOT[el.value][shade]);
