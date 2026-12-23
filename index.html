@@ -108,6 +108,11 @@ body.playing :is(#top,#pos,#info,#bar,#jump,#fullbar,#msg):not(:has(:focus-visib
   #reader:not(.full) #stage{height:calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 }
 body.playing #context{visibility:hidden}
+/* Paper texture, and dimming (dialogs sit above the shade, so they dim themselves) */
+:root.paper body,:root.paper #stage,:root.paper #reader.full{background-image:url(icons/paper.png);background-size:320px}
+:root.paper #reader.full>#stage{background:none}
+#shade{position:fixed;inset:-100px;z-index:50;background:#000;pointer-events:none;opacity:calc(1 - var(--bright,1))}
+dialog{filter:brightness(var(--bright,1))}
 #sdlg{padding:20px;width:min(440px,calc(100vw - 24px))}
 #sdlg .set{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;margin-top:6px}
 #sdlg input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
@@ -154,15 +159,22 @@ body.locked{overflow:hidden}
     <button id="fplay" class="primary"></button>
   </div>
 </section>
+<div id="shade"></div>
 <dialog id="sdlg" aria-labelledby="sttl">
   <b id="sttl">Settings</b>
   <div class="ctl">
     <div class="meta"><span>Speed</span><span><b id="wpmv"></b> words per minute</span></div>
     <input type="range" id="wpm" min="100" max="1000" step="10" value="300" aria-label="Words per minute">
   </div>
+  <div class="ctl">
+    <div class="meta"><span>Brightness</span><span id="brightv"></span></div>
+    <input type="range" id="bright" min="20" max="100" step="5" aria-label="Brightness">
+  </div>
+  <label class="set">Show <select id="group"><option value="">One word</option><option value="12">Words, up to 12 characters</option></select></label>
   <label class="set">Pause at punctuation <input type="checkbox" id="pauses"></label>
   <label class="set">Rewind a few words on resume <input type="checkbox" id="rewind"></label>
   <label class="set">Reading font <select id="font"><option value="">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>
+  <label class="set">Paper texture <input type="checkbox" id="paper"></label>
   <div class="set">Appearance <button id="theme"></button></div>
   <p class="mute"><small>Tap the word to play or pause. When paused, tap a word in the text to start there.</small></p>
   <div class="row"><button id="sdone" class="primary">Done</button></div>
@@ -245,9 +257,29 @@ function focusIndex(w){
   return [...w.slice(0,m.index)].length+k;
 }
 
+/* Last word shown together with word n: as many as fit in 12 characters,
+   without running past punctuation or a paragraph end */
+const GROUP=12;
+function lastShown(n){
+  if(!$('group').value)return n;
+  let len=[...words[n]].length;
+  while(n<words.length-1&&!breaks.has(n)&&!(/[.!?…,;:—–]["'”’)\]]*$/.test(words[n])&&!ABBR.test(words[n]))){
+    len+=1+[...words[n+1]].length;
+    if(len>GROUP)break;
+    n++;
+  }
+  return n;
+}
+/* Focus letter for several words: a little left of the middle, never a space */
+function focusGroup(c){
+  let k=Math.floor((c.length-1)*.4);
+  while(k<c.length-1&&!/[\p{L}\p{N}]/u.test(c[k]))k++;
+  return k;
+}
+
 function show(){
   if(!words.length)return;
-  const c=[...words[i]],k=focusIndex(words[i]),el=$('word');
+  const end=lastShown(i),c=[...words.slice(i,end+1).join(' ')],k=end>i?focusGroup(c):focusIndex(words[i]),el=$('word');
   $('pre').textContent=c.slice(0,k).join('');
   $('orp').textContent=c[k]||'';
   $('post').textContent=c.slice(k+1).join('');
@@ -266,16 +298,16 @@ function show(){
     let c=chapters.length-1;while(c>0&&chapters[c].i>i)c--;
     if($('chapter').selectedIndex!==c)$('chapter').selectedIndex=c;
   }
-  $('pct').textContent=(pages.length>1?'· ':'')+Math.round((i+1)/words.length*100)+'%';
+  $('pct').textContent=(pages.length>1?'· ':'')+Math.round((end+1)/words.length*100)+'%';
   const mins=Math.ceil((cum[words.length]-cum[i])/$('wpm').value);
   $('left').textContent=mins>=60?Math.floor(mins/60)+' h '+mins%60+' min left':mins+' min left';
-  if(!timer)context();
+  if(!timer)context(end);
 }
-function context(){
+function context(end){
   const box=$('context');box.textContent='';
-  const a=Math.max(0,i-30),b=Math.min(words.length,i+31);
+  const a=Math.max(0,i-30),b=Math.min(words.length,end+31);
   for(let n=a;n<b;n++){
-    const el=document.createElement(n===i?'b':'span');el.textContent=words[n];el.dataset.i=n;
+    const el=document.createElement(n>=i&&n<=end?'b':'span');el.textContent=words[n];el.dataset.i=n;
     box.append(el,' ');
     if(breaks.has(n)&&n<b-1)box.append(document.createElement('br'));
   }
@@ -297,19 +329,20 @@ function measure(){
   for(let n=0;n<words.length;n++)cum[n+1]=cum[n]+weight(n);
 }
 function delay(n){
-  let d=60000/$('wpm').value*weight(n);
+  let d=60000/$('wpm').value*(cum[lastShown(n)+1]-cum[n]);
   if(ramp<6)d*=1+(6-ramp++)*.12; /* ease in after pressing play */
   return d;
 }
 function tick(){
   timer=setTimeout(()=>{
-    if(i>=words.length-1)return pause();
-    i++;show();if(i%20===0)save();tick();
+    const next=lastShown(i)+1,was=i;
+    if(next>=words.length)return pause();
+    i=next;show();if(Math.floor(i/20)>Math.floor(was/20))save();tick();
   },delay(i));
 }
 async function play(){
   if(timer||!words.length)return;
-  if(i>=words.length-1)i=0;
+  if(lastShown(i)>=words.length-1)i=0;
   /* back up a little after a pause, but never past where the last stretch began */
   else if($('rewind').checked)i-=Math.max(0,Math.min(5,i-from));
   from=i;$('msg').textContent='';
@@ -582,6 +615,21 @@ const settings=()=>{if(timer)pause();$('sdlg').showModal()};
 $('settings').onclick=$('speed').onclick=settings;
 $('sdone').onclick=()=>$('sdlg').close();
 $('sdlg').onclick=e=>{if(e.target===$('sdlg')){const b=$('sdlg').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('sdlg').close()}};
+$('group').value=store.get('sr:group')==='12'?'12':'';
+$('group').onchange=()=>{store.set('sr:group',$('group').value);show()};
+function look(){
+  const b=$('bright').value;
+  $('brightv').textContent=b+'%';
+  document.documentElement.style.setProperty('--bright',b/100);
+  document.documentElement.classList.toggle('paper',$('paper').checked);
+  /* the status bar follows the page colour, dimmed to match */
+  const rgb=(isDark()?[18,18,17]:[247,244,238]).map(v=>Math.round(v*b/100));
+  document.querySelector('meta[name=theme-color]').content=`rgb(${rgb})`;
+}
+$('bright').value=store.get('sr:bright')||100;
+$('bright').oninput=()=>{store.set('sr:bright',$('bright').value);look()};
+$('paper').checked=store.get('sr:paper')!=='0';
+$('paper').onchange=()=>{store.set('sr:paper',$('paper').checked?'1':'0');look()};
 $('rewind').checked=store.get('sr:rewind')!=='0';
 $('rewind').onchange=()=>store.set('sr:rewind',$('rewind').checked?'1':'0');
 const FONTS={sans:'system-ui,sans-serif',mono:'ui-monospace,Menlo,Consolas,monospace'};
@@ -620,7 +668,7 @@ $('slower').onclick=()=>step(-20);
 $('faster').onclick=()=>step(20);
 
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
-function theme(t){if(t)document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=isDark()?'#121211':'#f7f4ee';$('theme').textContent=isDark()?'Light mode':'Dark mode'}
+function theme(t){if(t)document.documentElement.dataset.theme=t;look();$('theme').textContent=isDark()?'Light mode':'Dark mode'}
 theme(store.get('sr:theme'));
 $('theme').onclick=$('ftheme').onclick=()=>{const t=isDark()?'light':'dark';store.set('sr:theme',t);theme(t)};
 
