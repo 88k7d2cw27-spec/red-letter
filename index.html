@@ -12,6 +12,16 @@
 <title>Speed Reader</title>
 <meta name="claude:search" content="A speed reading app. Load a PDF or EPUB book and it flashes one word at a time at a chosen words-per-minute, with the focus letter highlighted in red. Also known as an RSVP or Spritz-style reader.">
 <style>
+@font-face{font-family:'Literata';font-weight:500;font-display:swap;src:url(fonts/literata-latin-ext-500.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Literata';font-weight:500;font-display:swap;src:url(fonts/literata-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Literata';font-weight:700;font-display:swap;src:url(fonts/literata-latin-ext-700.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Literata';font-weight:700;font-display:swap;src:url(fonts/literata-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-ext-400.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-ext-700.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'OpenDyslexic';font-weight:400;font-display:swap;src:url(fonts/opendyslexic-latin-400.woff2) format('woff2')}
+@font-face{font-family:'OpenDyslexic';font-weight:700;font-display:swap;src:url(fonts/opendyslexic-latin-700.woff2) format('woff2')}
 :root{--read:Georgia,"Times New Roman",serif;--bg:#f7f4ee;--fg:#1c1b19;--mute:#77726a;--line:#d8d2c6;--card:#fffdf9;--hot:#d0281c}
 @media (prefers-color-scheme:dark){:root{--bg:#121211;--fg:#ece9e2;--mute:#928d84;--line:#33312d;--card:#1b1a18;--hot:#ff5a4d}}
 :root[data-theme=dark]{--bg:#121211;--fg:#ece9e2;--mute:#928d84;--line:#33312d;--card:#1b1a18;--hot:#ff5a4d;color-scheme:dark}
@@ -115,6 +125,11 @@ body.playing #context{visibility:hidden}
 dialog{filter:brightness(var(--bright,1))}
 #sdlg{padding:20px;width:min(440px,calc(100vw - 24px))}
 #sdlg .set{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;margin-top:6px}
+#fonts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#fonts label{position:relative;display:flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:22px;background:var(--bg)}
+#fonts label:has(:checked){border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+#fonts label:has(:focus-visible){outline:2px solid var(--hot);outline-offset:2px}
+#fonts input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 #hots{display:flex;gap:4px}
 #hots input{appearance:none;-webkit-appearance:none;width:44px;height:44px;margin:0;border-radius:50%;background:var(--c);border:7px solid var(--card);cursor:pointer}
 #hots input:checked{box-shadow:inset 0 0 0 3px var(--card),0 0 0 2px var(--fg)}
@@ -176,7 +191,7 @@ body.locked{overflow:hidden}
   <label class="set">Show <select id="group"><option value="">One word</option><option value="12">Words, up to 12 characters</option></select></label>
   <label class="set">Pause at punctuation <input type="checkbox" id="pauses"></label>
   <label class="set">Rewind a few words on resume <input type="checkbox" id="rewind"></label>
-  <label class="set">Reading font <select id="font"><option value="">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>
+  <div class="ctl" role="radiogroup" aria-labelledby="fontl"><span id="fontl">Reading font</span><div id="fonts"></div></div>
   <div class="set" role="radiogroup" aria-labelledby="hotl"><span id="hotl">Highlight colour</span><span id="hots"></span></div>
   <label class="set">Paper texture <input type="checkbox" id="paper"></label>
   <div class="set">Appearance <button id="theme"></button></div>
@@ -651,10 +666,28 @@ $('paper').checked=store.get('sr:paper')!=='0';
 $('paper').onchange=()=>{store.set('sr:paper',$('paper').checked?'1':'0');look()};
 $('rewind').checked=store.get('sr:rewind')!=='0';
 $('rewind').onchange=()=>store.set('sr:rewind',$('rewind').checked?'1':'0');
-const FONTS={sans:'system-ui,sans-serif',mono:'ui-monospace,Menlo,Consolas,monospace'};
-function font(f){const st=document.documentElement.style;FONTS[f]?st.setProperty('--read',FONTS[f]):st.removeProperty('--read');show()}
-$('font').value=FONTS[store.get('sr:font')]?store.get('sr:font'):'';font($('font').value);
-$('font').onchange=()=>{store.set('sr:font',$('font').value);font($('font').value)};
+/* Reading fonts: saved name, [label, font stack]. The bundled ones are in fonts/ */
+const FONTS={
+  georgia:['Georgia','Georgia,"Times New Roman",serif'],
+  literata:['Literata','Literata,Georgia,serif'],
+  sans:['System','system-ui,sans-serif'],
+  atkinson:['Atkinson Hyperlegible','"Atkinson Hyperlegible",system-ui,sans-serif'],
+  dyslexic:['OpenDyslexic','OpenDyslexic,system-ui,sans-serif'],
+};
+function font(name){
+  const stack=FONTS[name][1];
+  document.documentElement.style.setProperty('--read',stack);show();
+  /* measure again once the font has loaded, so long words still fit */
+  document.fonts.load('500 44px '+stack).then(show,()=>{});
+}
+const savedFont=FONTS[store.get('sr:font')]?store.get('sr:font'):'georgia';
+for(const name in FONTS){
+  const l=document.createElement('label'),el=document.createElement('input');
+  el.type='radio';el.name='font';el.value=name;el.checked=name===savedFont;
+  el.onchange=()=>{store.set('sr:font',name);font(name)};
+  l.style.fontFamily=FONTS[name][1];l.append(el,FONTS[name][0]);$('fonts').append(l);
+}
+font(savedFont);
 $('pauses').checked=store.get('sr:pauses')!=='0';
 $('pauses').onchange=()=>{store.set('sr:pauses',$('pauses').checked?'1':'0');measure();show()};
 $('stage').onclick=toggle;

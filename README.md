@@ -10,3 +10,5 @@ Open the app: https://88k7d2cw27-spec.github.io/Speed-read/
 Books stay on your device and aren't uploaded.
 
 `lib/` holds [PDF.js](https://github.com/mozilla/pdf.js) 3.11.174 (Apache 2.0) and [JSZip](https://github.com/Stuk/jszip) 3.10.1 (MIT).
+
+`fonts/` holds Literata, Atkinson Hyperlegible and OpenDyslexic, each under the SIL Open Font License (see the license files there).
