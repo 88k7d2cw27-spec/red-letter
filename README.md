@@ -1,4 +1,4 @@
-# Speed Reader
+# Red Reader
 
 A speed reading app for phones and tablets. Open a PDF, EPUB or text file and read it one word at a time.
 
