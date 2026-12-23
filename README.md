@@ -1,8 +1,8 @@
-# Red Reader
+# Red Letter
 
 A speed reading app for phones and tablets. Open a PDF, EPUB or text file and read it one word at a time.
 
-Open the app: https://88k7d2cw27-spec.github.io/Speed-read/
+Open the app: https://88k7d2cw27-spec.github.io/red-letter/
 
 - **iPhone or iPad:** open the link in Safari, tap Share, then Add to Home Screen.
 - **Android:** open the link in Chrome, open the menu, then Install app or Add to Home screen.
