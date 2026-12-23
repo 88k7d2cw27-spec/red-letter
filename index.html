@@ -12,10 +12,10 @@
 <title>Speed Reader</title>
 <meta name="claude:search" content="A speed reading app. Load a PDF or EPUB book and it flashes one word at a time at a chosen words-per-minute, with the focus letter highlighted in red. Also known as an RSVP or Spritz-style reader.">
 <style>
-:root{--read:Georgia,"Times New Roman",serif;--bg:#f7f4ee;--fg:#1c1b19;--mute:#77726a;--line:#d8d2c6;--card:#fffdf9;--hot:#d92d20}
+:root{--read:Georgia,"Times New Roman",serif;--bg:#f7f4ee;--fg:#1c1b19;--mute:#77726a;--line:#d8d2c6;--card:#fffdf9;--hot:#d0281c}
 @media (prefers-color-scheme:dark){:root{--bg:#121211;--fg:#ece9e2;--mute:#928d84;--line:#33312d;--card:#1b1a18;--hot:#ff5a4d}}
 :root[data-theme=dark]{--bg:#121211;--fg:#ece9e2;--mute:#928d84;--line:#33312d;--card:#1b1a18;--hot:#ff5a4d;color-scheme:dark}
-:root[data-theme=light]{--bg:#f7f4ee;--fg:#1c1b19;--mute:#77726a;--line:#d8d2c6;--card:#fffdf9;--hot:#d92d20;color-scheme:light}
+:root[data-theme=light]{--bg:#f7f4ee;--fg:#1c1b19;--mute:#77726a;--line:#d8d2c6;--card:#fffdf9;--hot:#d0281c;color-scheme:light}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
 main{max-width:820px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
@@ -115,6 +115,9 @@ body.playing #context{visibility:hidden}
 dialog{filter:brightness(var(--bright,1))}
 #sdlg{padding:20px;width:min(440px,calc(100vw - 24px))}
 #sdlg .set{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;margin-top:6px}
+#hots{display:flex;gap:4px}
+#hots input{appearance:none;-webkit-appearance:none;width:44px;height:44px;margin:0;border-radius:50%;background:var(--c);border:7px solid var(--card);cursor:pointer}
+#hots input:checked{box-shadow:inset 0 0 0 3px var(--card),0 0 0 2px var(--fg)}
 #sdlg input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 #sdlg select{font:inherit;padding:8px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 #page{width:80px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
@@ -174,6 +177,7 @@ body.locked{overflow:hidden}
   <label class="set">Pause at punctuation <input type="checkbox" id="pauses"></label>
   <label class="set">Rewind a few words on resume <input type="checkbox" id="rewind"></label>
   <label class="set">Reading font <select id="font"><option value="">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>
+  <div class="set" role="radiogroup" aria-labelledby="hotl"><span id="hotl">Highlight colour</span><span id="hots"></span></div>
   <label class="set">Paper texture <input type="checkbox" id="paper"></label>
   <div class="set">Appearance <button id="theme"></button></div>
   <p class="mute"><small>Tap the word to play or pause. When paused, tap a word in the text to start there.</small></p>
@@ -617,7 +621,22 @@ $('sdone').onclick=()=>$('sdlg').close();
 $('sdlg').onclick=e=>{if(e.target===$('sdlg')){const b=$('sdlg').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('sdlg').close()}};
 $('group').value=store.get('sr:group')==='12'?'12':'';
 $('group').onchange=()=>{store.set('sr:group',$('group').value);show()};
+/* Highlight colours: [light mode, dark mode], each readable on its background */
+const HOT={red:['#d0281c','#ff5a4d'],blue:['#1d5fd1','#6ea8ff'],orange:['#b34d00','#ffa030'],green:['#1a7a35','#4cc96a']};
+for(const name in HOT){
+  const el=document.createElement('input');
+  el.type='radio';el.name='hot';el.value=name;el.setAttribute('aria-label',name[0].toUpperCase()+name.slice(1));
+  el.checked=name===(HOT[store.get('sr:hot')]?store.get('sr:hot'):'red');
+  el.onchange=()=>{store.set('sr:hot',name);look()};
+  $('hots').append(el);
+}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>theme());
 function look(){
+  const shade=isDark()?1:0;
+  for(const el of $('hots').children){
+    el.style.setProperty('--c',HOT[el.value][shade]);
+    if(el.checked)document.documentElement.style.setProperty('--hot',HOT[el.value][shade]);
+  }
   const b=$('bright').value;
   $('brightv').textContent=b+'%';
   document.documentElement.style.setProperty('--bright',b/100);
