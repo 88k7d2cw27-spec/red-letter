@@ -1,6 +1,6 @@
 # red letter
 
-A speed reading app for phones and tablets. Open a PDF, EPUB or text file and read it one word at a time.
+A speed reading app for phones and tablets. Open a PDF, EPUB or text file and speed read it one word at a time, or read it page by page like a normal book.
 
 Open the app: https://88k7d2cw27-spec.github.io/red-letter/
 
