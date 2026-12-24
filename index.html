@@ -52,17 +52,36 @@ h1{font-size:1.3rem;margin:0}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 #drop{padding:16px 0 0;text-align:center}
 #file{position:absolute;width:1px;height:1px;opacity:0}
-#lib{list-style:none;margin:0;padding:0}
-#lib li{display:flex;gap:8px;margin-top:8px}
-#lib .book{flex:1;min-width:0;text-align:left}
-#lib .book span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lib{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:20px 14px}
+#lib li{position:relative;min-width:0}
+#lib .book{display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:6px}
+.cover{display:flex;aspect-ratio:2/3;width:100%;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px #0003,0 4px 12px #0002;background:var(--c,#444)}
+.cover img{width:100%;height:100%;object-fit:cover}
+/* made-up cover for books without one */
+.cover b{margin:auto 0;width:100%;padding:12% 10%;color:#fff;font:600 .95rem/1.25 Georgia,"Times New Roman",serif;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.bar{height:4px;margin:8px 0 6px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hot)}
+#lib .name{font-size:.9rem;line-height:1.3;padding-right:34px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lib .book small{display:block;font-size:.8rem;padding-right:34px}
+#lib .more{position:absolute;right:-6px;bottom:0;width:44px;height:44px;font-size:1.4rem}
+body.has-books:not(.reading) :is(#demo,#drop p){display:none}
+@media (min-width:700px) and (min-height:600px){#lib{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:28px 22px}}
+#bname{display:block}
+#bnew{display:block;width:100%;margin-top:6px;font:inherit;padding:10px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+/* Quick speed list */
+#quick{position:fixed;z-index:20;width:232px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #0004}
+#speeds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#quick button{padding:8px 4px;border-radius:10px;font-variant-numeric:tabular-nums}
+#speeds button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#fine{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+#fine button{width:56px;font-size:1.2rem}
 h2{font-size:1rem;margin:20px 0 0}
 dialog{width:min(640px,calc(100vw - 24px));background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px}
 dialog::backdrop{background:#0008}
 #ptext{width:100%;height:40vh;font:inherit;padding:10px;margin:10px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 #msg{min-height:1.4em;text-align:center;margin:10px 0}
 </style>
-<div id="top"><button id="home" class="icon" hidden aria-label="Your books"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title">r<i>e</i>d letter</h1><div id="mode" role="group" aria-label="Reading mode"><button id="mspeed">Speed</button><button id="mpage">Page</button></div><button id="settings" class="icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"/></svg></button></div>
+<div id="top"><button id="home" class="icon" hidden aria-label="Library"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title">r<i>e</i>d letter</h1><div id="mode" role="group" aria-label="Reading mode"><button id="mspeed">Speed</button><button id="mpage">Page</button></div><button id="settings" class="icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"/></svg></button></div>
 <div id="drop">
   <div class="row">
     <label class="btn primary" for="file">Open a book</label>
@@ -73,7 +92,13 @@ dialog::backdrop{background:#0008}
   <p><small>PDF, EPUB or plain text. Books stay on this device and aren't uploaded. Your place is remembered.</small></p>
 </div>
 <div id="msg" class="mute" role="status"></div>
-<section id="shelf" hidden><h2>Your books</h2><ul id="lib"></ul></section>
+<section id="shelf" hidden><h2>Library</h2><ul id="lib"></ul></section>
+<dialog id="bdlg" aria-labelledby="bttl">
+  <b id="bttl">Edit book</b>
+  <label class="ctl" id="bname">Name<input id="bnew" type="text" maxlength="200" autocomplete="off" enterkeyhint="done"></label>
+  <p class="mute"><small id="binfo"></small></p>
+  <div class="row"><button id="bdel">Remove book</button><button id="bcancel">Cancel</button><button id="bsave" class="primary">Save</button></div>
+</dialog>
 <dialog id="pdlg" aria-labelledby="pttl">
   <b id="pttl">Paste text to read</b>
   <textarea id="ptext" aria-label="Text to read"></textarea>
@@ -180,7 +205,7 @@ body.locked{overflow:hidden}
   <input type="range" id="pos" min="0" value="0" aria-label="Position in book">
   <div class="meta" id="info"><span><span id="where"></span> <span id="pct"></span></span><span id="left"></span></div>
   <div id="bar">
-    <button id="speed" aria-label="Speed and settings"></button>
+    <button id="speed" aria-haspopup="true" aria-expanded="false"></button>
     <div class="mid">
       <button id="back" class="icon" aria-label="Back a sentence"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></button>
       <button id="play" class="primary"></button>
@@ -204,6 +229,10 @@ body.locked{overflow:hidden}
     <button id="fplay" class="primary"></button>
   </div>
 </section>
+<div id="quick" role="group" aria-label="Words per minute" hidden>
+  <div id="speeds"></div>
+  <div id="fine"><button id="qless" aria-label="10 slower">−</button><span id="qnow"></span><button id="qmore" aria-label="10 faster">+</button></div>
+</div>
 <div id="shade"></div>
 <dialog id="sdlg" aria-labelledby="sttl">
   <b id="sttl">Settings</b>
@@ -267,35 +296,67 @@ async function db(mode,fn){
   });
 }
 const keep=(b,k)=>db('readwrite',(meta,text)=>{
-  text.put({key:k,...b,words:b.words.join(' ')});
-  return meta.put({key:k,name:b.name,count:b.words.length,opened:Date.now()});
+  const {cover,...rest}=b,old=meta.get(k);
+  /* a name the reader chose, or an earlier cover, survives adding the file again */
+  old.onsuccess=()=>{
+    const m=old.result||{};
+    meta.put({...m,key:k,name:m.renamed?m.name:b.name,count:b.words.length,opened:Date.now(),cover:cover||m.cover});
+  };
+  return text.put({key:k,...rest,words:b.words.join(' ')});
 });
+/* change some details of a saved book */
+const amend=(k,changes)=>db('readwrite',meta=>{
+  const q=meta.get(k);
+  q.onsuccess=()=>{if(q.result)meta.put({...q.result,...changes})};
+  return q;
+});
+const CLOTH=['#7a2e2a','#2f4a63','#3c5a45','#6a4b2c','#54406b','#2d5a5e','#7a4458','#4a4a4a'];
+function coverOf(m){
+  const c=document.createElement('span');c.className='cover';
+  if(m.cover){
+    const img=document.createElement('img');img.src=m.cover;img.alt='';c.append(img);
+  }else{
+    let h=0;for(const x of m.key)h=h*31+x.codePointAt(0)>>>0;
+    const t=document.createElement('b');t.textContent=m.name;
+    c.style.setProperty('--c',CLOTH[h%CLOTH.length]);c.append(t);
+  }
+  return c;
+}
 async function shelf(){
   const list=await db('readonly',meta=>meta.getAll())||[];
   list.sort((a,b)=>b.opened-a.opened);
+  document.body.classList.toggle('has-books',list.length>0);
   $('lib').replaceChildren(...list.map(m=>{
-    const li=document.createElement('li'),open=document.createElement('button'),del=document.createElement('button');
-    const name=document.createElement('span'),info=document.createElement('small');
-    const at=+store.get(m.key)||0;
-    name.textContent=m.name;
-    info.textContent=(at?Math.round((at+1)/m.count*100)+'% read':'Not started')+' · '+m.count.toLocaleString()+' words';
-    open.className='book';open.append(name,info);open.onclick=()=>reopen(m.key);
-    del.textContent='Remove';del.setAttribute('aria-label','Remove '+m.name);
-    del.onclick=async()=>{await db('readwrite',(meta,text)=>{text.delete(m.key);return meta.delete(m.key)});shelf()};
-    li.append(open,del);return li;
+    const el=(tag,cls,text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
+    const at=+store.get(m.key)||0,done=at?Math.max(1,Math.round((at+1)/m.count*100)):0;
+    const li=el('li',''),open=el('button','book'),bar=el('span','bar'),fill=el('i',''),more=el('button','icon more','⋯');
+    bar.style.display='block';fill.style.width=done+'%';bar.append(fill);
+    open.append(coverOf(m),bar,el('span','name',m.name),el('small','mute',done?done+'% read':'Not started'));
+    open.setAttribute('aria-label',m.name+', '+(done?done+'% read':'not started'));
+    open.onclick=()=>reopen(m.key);
+    more.setAttribute('aria-label','Rename or remove '+m.name);more.onclick=()=>edit(m);
+    li.append(open,more);return li;
   }));
   $('shelf').hidden=!list.length||!$('reader').hidden;
 }
+/* Rename or remove one book */
+let editing=null;
+function edit(m){
+  editing=m;
+  $('bnew').value=m.name;$('bdel').textContent='Remove book';
+  $('binfo').textContent=m.count.toLocaleString()+' words. Removing a book doesn’t delete your original file.';
+  $('bdlg').showModal();
+}
 async function reopen(k){
-  const id=++loadId,b=await db('readonly',(meta,text)=>text.get(k));
+  const id=++loadId,b=await db('readonly',(meta,text)=>text.get(k)),m=await db('readonly',meta=>meta.get(k));
   if(id!==loadId)return;
   if(!b){$('msg').textContent='Couldn’t open that saved book. Open the file again.';return}
-  b.words=b.words.split(' ');
-  start(b,k);keep(b,k);
+  b.words=b.words.split(' ');if(m)b.name=m.name;
+  start(b,k);amend(k,{opened:Date.now()});
 }
 const BRAND=$('title').innerHTML; /* the name, with its red e */
 function home(){
-  if(timer)pause();rest();loadId++;
+  if(timer)pause();rest();quick(false);loadId++;
   $('reader').hidden=true;$('home').hidden=true;$('drop').hidden=false;document.body.classList.remove('reading');$('msg').textContent='';$('title').innerHTML=BRAND;
   shelf();
 }
@@ -394,6 +455,7 @@ async function awake(){
 }
 function rest(){clearTimeout(pageTimer);try{pageLock?.release()}catch{}pageLock=null}
 function mode(page){
+  quick(false);
   if(timer)pause();
   document.body.classList.toggle('pages',page);
   $('mpage').setAttribute('aria-pressed',page);$('mspeed').setAttribute('aria-pressed',!page);
@@ -555,7 +617,9 @@ function start(b,k){
 }
 async function open(b,k){
   navigator.storage?.persist?.().catch(()=>{}); /* ask the device not to clear saved books */
-  start(b,k);
+  const id=loadId,m=await db('readonly',meta=>meta.get(k));
+  if(id!==loadId)return;
+  start(m?.renamed?{...b,name:m.name}:b,k);
   if(await keep(b,k)===undefined&&key===k)$('msg').textContent+=' (Couldn’t save this book to your library.)';
 }
 const blank=(name,unit)=>({name,unit,words:[],starts:[],nums:[],breaks:[],chapters:[]});
@@ -655,7 +719,49 @@ async function loadEpub(file,id){
     if(n%5===0){$('msg').textContent=`Reading section ${n+1} of ${spine.length}…`;await new Promise(r=>setTimeout(r))}
   }
   b.chapters=toc.filter(c=>c.i<b.words.length).map(({t,i})=>({t,i})).sort((x,y)=>x.i-y.i);
+  const title=tags(opf,'title')[0]?.textContent.replace(/\s+/g,' ').trim();
+  if(title)b.name=title;
+  /* Cover: named in the book's details, else the first picture in its cover page or opening section */
+  try{
+    const all=[...items.values()],pic=e=>e&&/^image\//.test(e.getAttribute('media-type')||'')?resolve(e.getAttribute('href'),opfPath).path:null;
+    const named=tags(opf,'meta').find(e=>e.getAttribute('name')==='cover')?.getAttribute('content');
+    let path=pic(all.find(e=>(e.getAttribute('properties')||'').split(' ').includes('cover-image')))||pic(items.get(named));
+    if(!path){
+      const guide=tags(opf,'reference').find(e=>e.getAttribute('type')==='cover')||spine[0];
+      const from=resolve(guide.getAttribute('href'),opfPath).path,doc=await xml(from,'text/html');
+      const img=doc?.querySelector('img,image'),href=img?.getAttribute('src')||img?.getAttribute('xlink:href')||img?.getAttribute('href');
+      if(href)path=resolve(href,from).path;
+    }
+    const f=path&&zip.file(path);
+    if(f){
+      const type={svg:'image/svg+xml',png:'image/png',gif:'image/gif',webp:'image/webp'}[path.split('.').pop().toLowerCase()]||'image/jpeg';
+      b.cover=await pictureCover(new Blob([await f.async('arraybuffer')],{type}));
+    }
+  }catch{} /* it gets a plain cover instead */
   return b;
+}
+
+/* Shrink a cover picture to a small JPEG kept with the book */
+function shrink(src,w,h){
+  if(!w||!h)return null;
+  const c=document.createElement('canvas'),k=Math.min(1,360/w);
+  c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.82);
+}
+async function pictureCover(blob){
+  const url=URL.createObjectURL(blob);
+  try{const img=new Image();img.src=url;await img.decode();return shrink(img,img.naturalWidth,img.naturalHeight)}
+  finally{URL.revokeObjectURL(url)}
+}
+/* a PDF's cover is its first page */
+async function pdfCover(pdf){
+  const page=await pdf.getPage(1),v=page.getViewport({scale:1}),view=page.getViewport({scale:480/v.width});
+  const c=document.createElement('canvas');c.width=Math.round(view.width);c.height=Math.round(view.height);
+  const job=page.render({canvasContext:c.getContext('2d'),viewport:view});
+  const late=setTimeout(()=>job.cancel(),6000);
+  try{await job.promise}finally{clearTimeout(late)}
+  return shrink(c,c.width,c.height);
 }
 
 /* Running headers and footers: the same first or last line (ignoring digits) on 3+ pages.
@@ -754,6 +860,7 @@ async function load(file){
     });
     if(!b.words.length){$('msg').textContent='No text found. This PDF looks like scanned images, so it needs OCR (text recognition) first.';return}
     b.chapters=await pdfChapters(pdf,b);
+    try{b.cover=await pdfCover(pdf)}catch{} /* it gets a plain cover instead */
     if(id!==loadId)return;
     open(b,k);
   }catch(e){
@@ -800,7 +907,43 @@ $('pgo').onclick=()=>{
 $('context').onclick=e=>{if(e.target.dataset.i)go(+e.target.dataset.i)};
 $('chapter').onchange=e=>{e.target.blur();go(chapters[e.target.value].i)};
 const settings=()=>{if(timer)pause();$('sdlg').showModal()};
-$('settings').onclick=$('speed').onclick=settings;
+$('settings').onclick=settings;
+/* Quick speed list, opened from the speed button; words keep playing behind it */
+for(const v of [150,200,250,300,350,400,500,600,800]){
+  const el=document.createElement('button');el.textContent=el.value=v;
+  el.onclick=()=>{setSpeed(v);quick(false)};$('speeds').append(el);
+}
+function setSpeed(v){$('wpm').value=v;$('wpm').oninput()}
+function quick(on){
+  const q=$('quick');q.hidden=!on;$('speed').setAttribute('aria-expanded',on);
+  if(!on)return;
+  /* below the button if there's room, so the word stays clear; else above */
+  const b=$('speed').getBoundingClientRect(),w=q.offsetWidth,h=q.offsetHeight;
+  q.style.left=Math.max(8,Math.min(b.left,innerWidth-w-8))+'px';
+  q.style.top=(b.bottom+h+16<=innerHeight?b.bottom+8:Math.max(8,b.top-h-8))+'px';
+}
+$('speed').onclick=()=>quick($('quick').hidden);
+$('qless').onclick=()=>setSpeed(+$('wpm').value-10);
+$('qmore').onclick=()=>setSpeed(+$('wpm').value+10);
+/* a tap anywhere else only closes the list */
+addEventListener('click',e=>{
+  if($('quick').hidden||e.target.closest('#quick,#speed'))return;
+  quick(false);e.stopPropagation();e.preventDefault();
+},true);
+$('bcancel').onclick=()=>$('bdlg').close();
+async function rename(){
+  const name=$('bnew').value.replace(/\s+/g,' ').trim();if(!name)return $('bnew').focus();
+  $('bdlg').close();
+  if(name!==editing.name)await amend(editing.key,{name,renamed:true});
+  shelf();
+}
+$('bsave').onclick=rename;
+$('bnew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rename()}};
+$('bdel').onclick=async()=>{
+  if($('bdel').textContent==='Remove book'){$('bdel').textContent='Tap again to remove';return}
+  $('bdlg').close();
+  await db('readwrite',(meta,text)=>{text.delete(editing.key);return meta.delete(editing.key)});shelf();
+};
 $('sdone').onclick=()=>$('sdlg').close();
 $('sdlg').onclick=e=>{if(e.target===$('sdlg')){const b=$('sdlg').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('sdlg').close()}};
 $('group').value=store.get('sr:group')==='12'?'12':'';
@@ -867,7 +1010,7 @@ $('fwd').onclick=()=>sentence(1);
 $('pos').oninput=e=>go(+e.target.value);
 $('page').onchange=e=>{const n=+e.target.value;let p=pages.findIndex(x=>x>=n);if(p<0)p=pages.length-1;e.target.blur();go(pageStart[p])};
 $('wpm').value=store.get('sr:wpm')||300;
-function speed(){const v=$('wpm').value;$('wpmv').textContent=v;$('speed').textContent=$('fwpm').textContent=v+' wpm'}
+function speed(){const v=$('wpm').value;$('wpmv').textContent=v;$('speed').textContent=$('fwpm').textContent=v+' wpm';$('qnow').textContent=v+' wpm';for(const el of $('speeds').children)el.setAttribute('aria-pressed',el.value===v)}
 $('wpm').oninput=()=>{speed();store.set('sr:wpm',$('wpm').value);show()};
 speed();
 /* Full screen: fill the window, and use the browser's own full screen where allowed */
@@ -895,6 +1038,7 @@ theme(store.get('sr:theme'));
 $('theme').onclick=$('ftheme').onclick=()=>{const t=isDark()?'light':'dark';store.set('sr:theme',t);theme(t)};
 
 addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('quick').hidden)return quick(false);
   if(e.key==='Escape'&&$('reader').classList.contains('full'))return full(false);
   if($('reader').hidden||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
   /* leave a focused control the keys it uses itself */
@@ -918,7 +1062,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 /* after a mouse click, let go of the button so space means play again */
 addEventListener('click',e=>{if(e.detail)e.target.closest?.('button')?.blur()});
 addEventListener('pagehide',save);
-addEventListener('resize',()=>{turned=[];show()});
+addEventListener('resize',()=>{quick(false);turned=[];show()});
 shelf();
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 </script>
