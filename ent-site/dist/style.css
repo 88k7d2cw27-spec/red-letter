@@ -1,5 +1,5 @@
 /* Three colours only. The accent is for bands, dots and the drawing. */
-:root{color-scheme:light;--ink:#55263D;--cream:#F5E8CC;--accent:#8FB0CC}
+:root{color-scheme:light;--ink:#55263D;--cream:#F5E8CC;--accent:#B49BC8}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
