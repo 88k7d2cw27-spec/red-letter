@@ -2,6 +2,7 @@
 import * as C from './core.js';
 import {S,load,get,del,saveSettings,savePlan,saveRun,removeRun,track,backup,restore} from './store.js';
 import {esc,profile,stepLen,stepName,paceRange,routeMap} from './ui.js';
+import * as F from './fit.js';
 import {gps,startGps,stopGps,begin,recover,close,isLive,say} from './live.js';
 const $=s=>document.querySelector(s),view=$('#view'),DAY=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const u=()=>S.settings.units,today=()=>C.ymd(),dayOf=r=>C.ymd(new Date(r.start));
@@ -62,7 +63,7 @@ function vPlan(){
     h+=`<details ${m===mon||m===C.addDays(mon,7)||w===0&&m>mon?'open':''}><summary style="padding:14px 0;cursor:pointer"><b>Week ${w+1}</b> <span class="mute">${nice(m,{day:'numeric',month:'short'})}, ${pretty(ws.reduce((a,x)=>a+total(x).m,0),0)}${m===mon?', this week':''}</span></summary><ul class="list">${ws.map(planRow).join('')}</ul></details>`;
   }
   return head(esc(C.GOALS[p.goal]))+(p.raceDate?`<p class="mute">Race day is ${nice(p.raceDate)}</p>`:'')+p.notes.map(n=>`<div class="note warn"><p>${esc(n)}</p></div>`).join('')+h+
-    `<p style="margin-top:28px" class="row"><a class="btn" href="#/setup">Build a new plan</a><button data-a="plan-del" class="plain danger">Delete plan</button></p>`;
+    `<p style="margin-top:28px" class="row"><a class="btn" href="#/garmin">Garmin watch</a><a class="btn" href="#/setup">Build a new plan</a><button data-a="plan-del" class="plain danger">Delete plan</button></p>`;
 }
 const stepRow=s=>`<li><span><b>${esc(stepName(s))}</b> ${stepLen(s,u())}</span><span>${paceRange(s.zone,S.settings.vdot,S.plan?.goal,u())}</span></li>`;
 function vWorkout(id){
@@ -72,7 +73,8 @@ function vWorkout(id){
   <ul class="steps">${w.steps.map(s=>s.repeat?`<li class="rep"><b>Repeat ${s.repeat} times</b><ul>${s.steps.map(stepRow).join('')}</ul></li>`:stepRow(s)).join('')}</ul>
   ${w.done?`<a class="btn primary wide" href="#/activity/${esc(w.done)}">See your run</a>`:`<a class="btn primary wide" href="#/start/${esc(id)}">Start</a>
   ${w.type!=='race'&&opts.length>1?`<label><span>Move to another day</span><select data-c="move" data-id="${esc(id)}">${opts.map(d=>{const o=S.plan.workouts.find(x=>x.date===d&&x!==w);return `<option value="${d}" ${d===w.date?'selected':''}>${nice(d,{weekday:'long',day:'numeric',month:'short'})}${o&&!o.done?` (swap with ${esc(o.title)})`:''}</option>`}).join('')}</select></label>`:''}
-  <div class="row"><a class="btn" href="#/log/${esc(id)}">Already ran it</a><button data-a="skip" data-id="${esc(id)}" class="plain">${w.skipped?'Put it back':'Skip this run'}</button></div>`}`;
+  <button data-a="watch" data-id="${esc(id)}" class="wide" style="margin-top:10px">Send to Garmin watch</button>
+  <div class="row" style="margin-top:10px"><a class="btn" href="#/log/${esc(id)}">Already ran it</a><button data-a="skip" data-id="${esc(id)}" class="plain">${w.skipped?'Put it back':'Skip this run'}</button></div>`}`;
 }
 
 /* ---------- plan setup ---------- */
@@ -186,6 +188,7 @@ async function onRun(f){
 async function suggest(r,w){
   let best=null;const all=r.efforts?Object.entries(r.efforts).map(([n,s])=>[n,C.EFFORTS.find(e=>e[0]===n)[1],s]):[[pretty(r.m),r.m,r.s]];
   for(const [name,m,s] of all){if(m<3000)continue;const v=C.vdotFromRace(m,s);if(v<85&&(!best||v>best.vdot))best={name,s,vdot:v}}
+  if(r.source==='import'&&!r.efforts||Date.now()-r.start>42*864e5||S.settings.suggest?.vdot>=best?.vdot)return;
   if(best&&(S.settings.vdot?best.vdot>S.settings.vdot+.5:r.feel>=4||w?.type==='race')){S.settings.suggest=best;await saveSettings()}
 }
 
@@ -193,7 +196,7 @@ async function suggest(r,w){
 let barAt=11,showAll=false;
 const TOPS=()=>C.EFFORTS.map(([n])=>{let b=null;for(const r of S.runs){const s=r.efforts?.[n];if(s&&(!b||s<b.s))b={n,s,r}}return b}).filter(Boolean);
 function vActivity(){
-  if(!S.runs.length)return head('Activity')+`<p>Your runs will show up here with splits, a map and your best times.</p><p class="row"><a class="btn primary" href="#/start">Go for a run</a><a class="btn" href="#/log">Add a past run</a></p><p><small>Coming from another app? Import GPX files from Settings.</small></p>`;
+  if(!S.runs.length)return head('Activity')+`<p>Your runs will show up here with splits, a map and your best times.</p><p class="row"><a class="btn primary" href="#/start">Go for a run</a><a class="btn" href="#/log">Add a past run</a></p><p><small>Coming from another app? Import your files from Settings.</small></p>`;
   const mon=C.monday(today()),weeks=Array.from({length:12},(_,i)=>weekStats(C.addDays(mon,(i-11)*7))),max=Math.max(...weeks.map(w=>w.m),1),w=weeks[barAt],yr=S.runs.filter(r=>dayOf(r).slice(0,4)===today().slice(0,4));
   const tops=TOPS(),list=showAll?S.runs:S.runs.slice(0,20);
   return head('Activity')+`<div><b class="num" style="font-size:2.2rem;line-height:1">${pretty(w.m)}</b><p class="mute" style="margin-top:4px">${barAt===11?'This week':'Week of '+nice(C.addDays(mon,(barAt-11)*7),{day:'numeric',month:'long'})}, ${w.runs.length} run${w.runs.length===1?'':'s'}, ${C.fmtTime(w.s)}</p></div>
@@ -207,14 +210,14 @@ function vActivity(){
 async function vRun(id){
   const r=S.runs.find(x=>x.id===id);if(!r)return vActivity();
   const pts=await track(id),sp=pts?C.splits(pts,C.unit(u())):[],pc=s=>s.time/s.dist*1000,fast=Math.min(...sp.map(pc)),w=S.plan?.workouts.find(w=>w.done===id);
-  const tops=TOPS().filter(t=>t.r.id===id);
-  return head(esc(r.title),'#/activity')+`<p class="mute">${nice(dayOf(r))} at ${new Date(r.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}${r.source==='indoor'?', indoors':''}${w&&w.title!==r.title?`, counted as ${esc(w.title)}`:''}</p>${stats(r)}
+  const tops=TOPS().filter(t=>t.r.id===id),beats=sp.some(s=>s.hr),routed=pts?.some(p=>p[1]!=null);
+  return head(esc(r.title),'#/activity')+`<p class="mute">${nice(dayOf(r))} at ${new Date(r.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}${r.source==='indoor'||r.indoor?', indoors':''}${w&&w.title!==r.title?`, counted as ${esc(w.title)}`:''}</p>${stats(r)}
   ${tops.length?`<p><b>Your best ${tops.map(t=>t.n).join(', ')}</b></p>`:''}${routeMap(pts,S.settings.map)}
-  ${r.climb!=null||r.feel?`<p>${[r.climb!=null&&`Climbed about ${u()==='mi'?Math.round(r.climb*3.281)+' ft':r.climb+' m'}`,r.feel&&`Felt ${FEEL[r.feel-1]?.toLowerCase()}`].filter(Boolean).join('. ')}.</p>`:''}
+  ${r.climb!=null||r.feel||r.hr?`<p>${[r.hr&&`Heart rate averaged ${r.hr}${r.maxHr?` and peaked at ${r.maxHr}`:''}`,r.climb!=null&&`Climbed about ${u()==='mi'?Math.round(r.climb*3.281)+' ft':r.climb+' m'}`,r.feel&&`Felt ${FEEL[r.feel-1]?.toLowerCase()}`].filter(Boolean).join('. ')}.</p>`:''}
   ${r.notes?`<p style="white-space:pre-wrap">${esc(r.notes)}</p>`:''}
-  ${sp.length?`<h2>Splits</h2><table><thead><tr><th>${u()}</th><th style="width:60%"></th><th>Pace</th></tr></thead><tbody>${sp.map((s,i)=>`<tr><td>${s.part?(s.dist/C.unit(u())).toFixed(2):i+1}</td><td><div class="bar"><i style="width:${Math.max(4,fast/pc(s)*100)}%"></i></div></td><td>${C.fmtPace(pc(s),u())}</td></tr>`).join('')}</tbody></table>`:''}
-  <p class="row" style="margin-top:28px"><a class="btn" href="#/edit/${esc(id)}">Edit</a>${pts?`<button data-a="gpx" data-id="${esc(id)}">Share GPX</button>`:''}<button data-a="run-del" data-id="${esc(id)}" class="plain danger">Delete</button></p>
-  ${pts?'<p><small>To put this run on Strava, share the GPX file and upload it at strava.com/upload.</small></p>':''}`;
+  ${sp.length?`<h2>Splits</h2><table><thead><tr><th>${u()}</th><th style="width:${beats?45:60}%"></th>${beats?'<th>Heart rate</th>':''}<th>Pace</th></tr></thead><tbody>${sp.map((s,i)=>`<tr><td>${s.part?(s.dist/C.unit(u())).toFixed(2):i+1}</td><td><div class="bar"><i style="width:${Math.max(4,fast/pc(s)*100)}%"></i></div></td>${beats?`<td>${s.hr||'–'}</td>`:''}<td>${C.fmtPace(pc(s),u())}</td></tr>`).join('')}</tbody></table>`:''}
+  <p class="row" style="margin-top:28px"><a class="btn" href="#/edit/${esc(id)}">Edit</a>${w?`<button data-a="unlink" data-id="${esc(id)}">Not my planned run</button>`:''}${routed?`<button data-a="gpx" data-id="${esc(id)}">Share GPX</button>`:''}<button data-a="run-del" data-id="${esc(id)}" class="plain danger">Delete</button></p>
+  ${routed?'<p><small>To put this run on Strava, share the GPX file and upload it at strava.com/upload.</small></p>':''}`;
 }
 
 /* ---------- settings ---------- */
@@ -227,38 +230,69 @@ function vSettings(){
   <form data-f="fitness"><fieldset><legend>Update from a race</legend><div class="pair"><select name="rdist" aria-label="Distance">${RACE_OPTS}</select><input name="rtime" aria-label="Finish time" placeholder="Time, e.g. 27:30" autocomplete="off" required></div></fieldset><p class="danger" id="err" role="alert"></p><button>Update paces</button></form>
   <h2>Your data</h2><p>Runs are stored only on this device. Save a backup now and then, because clearing your browser data deletes them.</p>
   <p class="row"><button data-a="backup">Save a backup</button><label class="btn" style="margin:0">Restore backup<input type="file" data-c="restore" accept=".json,application/json"></label></p>
-  <p class="row"><label class="btn" style="margin:0">Import GPX files<input type="file" data-c="gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple></label></p>`;
+  <p class="row"><label class="btn" style="margin:0">Import runs<input type="file" data-c="gpx" multiple></label><a class="btn" href="#/garmin">Garmin watch</a></p><p><small>Import takes FIT, GPX and Garmin's zip files.</small></p>`;
 }
 async function share(name,type,text){
   const f=new File([text],name,{type});
   if(navigator.maxTouchPoints&&navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
 }
-async function importGpx(files){
-  let n=0,dup=0,bad=0;
-  for(const file of files){
+/** Saves a run from elsewhere and ticks off that day's workout. False when the run is already here. */
+async function addImported({pts,title,...r}){
+  if(S.runs.some(x=>Math.abs(x.start-r.start)<18e4))return false;
+  const w=S.plan?.workouts.find(w=>w.date===dayOf(r)&&!w.done&&r.m>=total(w).m*.4);
+  const run={...r,id:String(Math.round(r.start)),title:(title||w?.title||guessTitle(r.start)).slice(0,80),notes:'',feel:null,source:'import'};
+  if(pts&&!r.indoor)run.efforts=C.efforts(pts);
+  await saveRun(run,pts);
+  if(w){w.done=run.id;w.skipped=false;await savePlan()}
+  await suggest(run,w);
+  return w||true;
+}
+function readGpx(text){
+  const x=new DOMParser().parseFromString(text,'application/xml'),num=(e,t)=>{const v=e.getElementsByTagNameNS('*',t)[0]?.textContent;return v==null?null:t==='time'?Date.parse(v):+v};
+  const k=C.fromFixes([...x.getElementsByTagName('trkpt')].map(e=>({t:num(e,'time')??NaN,lat:+e.getAttribute('lat'),lon:+e.getAttribute('lon'),alt:num(e,'ele'),hr:num(e,'hr')})));
+  if(!k)return null;
+  const hr=k.pts.map(p=>p[7]).filter(Boolean);
+  return {start:k.start,m:k.dist,s:k.moving,title:x.querySelector('trk>name')?.textContent,climb:C.climb(k.pts),pts:k.pts,
+    ...(hr.length?{hr:Math.round(hr.reduce((a,b)=>a+b,0)/hr.length),maxHr:hr.reduce((a,b)=>Math.max(a,b))}:{})};
+}
+async function importFiles(files){
+  let n=0,dup=0,bad=0,ticked=0;
+  const one=async bytes=>{
+    if(bytes[0]===0x50&&bytes[1]===0x4b){const inside=await F.unzip(bytes);if(!inside.length)bad++;for(const [,b] of inside)await one(b);return}
     try{
-      const x=new DOMParser().parseFromString(await file.text(),'application/xml'),num=(e,t)=>{const v=e.getElementsByTagName(t)[0]?.textContent;return v==null?null:t==='time'?Date.parse(v):+v};
-      const k=C.fromFixes([...x.getElementsByTagName('trkpt')].map(e=>({t:num(e,'time')??NaN,lat:+e.getAttribute('lat'),lon:+e.getAttribute('lon'),alt:num(e,'ele')})));
-      if(!k){bad++;continue}
-      if(S.runs.some(r=>Math.abs(r.start-k.start)<6e4)){dup++;continue}
-      const title=(x.querySelector('trk>name')?.textContent||guessTitle(k.start)).slice(0,80);
-      await saveRun({id:String(k.start),start:k.start,m:k.dist,s:k.moving,title,notes:'',feel:null,source:'import',efforts:C.efforts(k.pts),climb:C.climb(k.pts)},k.pts);n++;
-    }catch{bad++}
-  }
-  toast([`${n} run${n===1?'':'s'} imported`,dup&&`${dup} already here`,bad&&`${bad} couldn't be read`].filter(Boolean).join(', '));
+      const r=String.fromCharCode(...bytes.slice(8,12))==='.FIT'?F.runFromFit(bytes):readGpx(new TextDecoder().decode(bytes));
+      if(!r){bad++;return}
+      const done=await addImported(r);if(!done)dup++;else{n++;if(done!==true)ticked++}
+    }catch(e){console.warn(e);bad++}
+  };
+  for(const f of files)try{await one(new Uint8Array(await f.arrayBuffer()))}catch(e){console.warn(e);bad++}
+  toast([`${n} run${n===1?'':'s'} imported`,ticked&&`${ticked} planned run${ticked===1?'':'s'} ticked off`,dup&&`${dup} already here`,bad&&`${bad} had no run in ${bad===1?'it':'them'}`].filter(Boolean).join(', '));
+}
+
+/* ---------- Garmin ---------- */
+const soon=()=>S.plan?S.plan.workouts.filter(w=>w.date>=today()&&w.date<=C.addDays(today(),13)&&!w.done&&!w.skipped):[];
+function vGarmin(){
+  const n=soon().length;
+  return head('Garmin watch','#/plan')+`<h2>Send workouts to the watch</h2>
+  ${n?`<p>This saves your next two weeks as ${n} workout file${n===1?'':'s'} in one zip.</p><button data-a="watch-all" class="primary wide">Get workout files</button>`:'<p>Build a plan first, then its workouts can go to your watch.</p>'}
+  <ol style="padding-left:1.3em"><li>Get the zip onto a computer, for example by AirDrop, email or a cloud folder, and unzip it.</li><li>Plug the watch in with its charging cable. On Windows it shows up in File Explorer. On a Mac, use a free app such as OpenMTP.</li><li>Copy the .fit files into the watch's <b>GARMIN/NewFiles</b> folder, then unplug it.</li><li>On the watch, open Run, then find them under Training, Workouts.</li></ol>
+  <p><small>Try one file first to check your watch accepts it. If it doesn't show up, restart the watch, or copy the file into GARMIN/Workouts instead. Hard steps carry a pace range, and easy steps don't, so the watch won't nag you. If you change your plan or paces, send the files again.</small></p>
+  <h2>Bring runs back</h2><ol style="padding-left:1.3em"><li>On the Garmin Connect website, open the run.</li><li>Open the gear menu and choose <b>Export File</b>. This keeps heart rate, and works for treadmill runs too.</li><li>Import that zip here. There's no need to unzip it.</li></ol>
+  <label class="btn wide" style="margin:0">Import runs<input type="file" data-c="gpx" multiple></label>
+  <p><small>The run counts towards the workout planned for that day.</small></p>`;
 }
 
 /* ---------- routing ---------- */
 const ROUTES={today:vToday,plan:vPlan,workout:vWorkout,setup:vSetup,start:vStart,save:vSave,log:vLog,activity:id=>id?vRun(id):vActivity(),settings:vSettings,
-  edit:id=>{const r=S.runs.find(x=>x.id===id);return r?head('Edit run',`#/activity/${esc(id)}`)+runForm(r,'edit'):vActivity()}};
+  garmin:vGarmin,edit:id=>{const r=S.runs.find(x=>x.id===id);return r?head('Edit run',`#/activity/${esc(id)}`)+runForm(r,'edit'):vActivity()}};
 let lastPath,seq=0;
 async function render(){
   if(pending&&location.hash!=='#/save')return location.replace('#/save'); // a finished run has to be saved or discarded first
   const [,name='today',arg]=decodeURIComponent(location.hash).split('/'),me=++seq,html=await (ROUTES[name]||vToday)(arg);
   if(me!==seq)return; // a newer screen was asked for while this one loaded
   view.innerHTML=html;
-  const tab={today:'today',settings:'today',setup:'plan',plan:'plan',workout:'plan',start:'start'}[name]||'activity';
+  const tab={today:'today',settings:'today',garmin:'plan',setup:'plan',plan:'plan',workout:'plan',start:'start'}[name]||'activity';
   document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#/'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.body.classList.toggle('modal',name==='save'&&!!pending||isLive());
   if(lastPath!==location.hash){scrollTo(0,0);lastPath=location.hash}
@@ -279,6 +313,9 @@ const ACT={
   async 'run-del'(b){if(!confirm('Delete this run? This cannot be undone.'))return;await removeRun(b.dataset.id);go('#/activity')},
   async 'fit-yes'(){S.settings.vdot=S.settings.suggest.vdot;delete S.settings.suggest;await saveSettings();render();toast('Paces updated')},
   async 'fit-no'(){delete S.settings.suggest;await saveSettings();render()},
+  async watch(b){const w=workout(b.dataset.id);await share(F.fitName(w),'application/octet-stream',F.workoutFit(w,S.settings.vdot,S.plan.goal))},
+  async 'watch-all'(){const ws=soon();await share(`workouts-${today()}.zip`,'application/zip',F.zip(ws.map((w,i)=>[F.fitName(w),F.workoutFit(w,S.settings.vdot,S.plan.goal,Date.now()+i*1000)])))},
+  async unlink(b){const w=S.plan?.workouts.find(w=>w.done===b.dataset.id);if(w){w.done=null;await savePlan()}render()},
   bar(b){barAt=+b.dataset.i;render()},all(){showAll=true;render()},
   'voice-test'(){say('One kilometre. 5 minutes 30 seconds. Looking good.',true);toast("Can't hear it? Check the volume and turn off silent mode.")},
   async backup(){await share(`second-wind-${today()}.json`,'application/json',await backup())},
@@ -302,7 +339,7 @@ view.addEventListener('change',async e=>{
       if(o)o.date=w.date;w.date=t.value;S.plan.workouts.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);await savePlan();render();toast(`Moved to ${nice(w.date,{weekday:'long'})}`);
     }else if(c==='restore'&&t.files[0]){
       const n=await restore(await t.files[0].text()).catch(()=>null);render();toast(n===null?"That file isn't a second wind backup.":`${n} run${n===1?'':'s'} restored`);
-    }else if(c==='gpx'&&t.files.length){toast('Importing…');await importGpx([...t.files]);t.value=''}
+    }else if(c==='gpx'&&t.files.length){toast('Importing…');await importFiles([...t.files]);t.value=''}
   }catch(x){fail(x)}
 });
 function fail(x){console.error(x);toast("That didn't save. Your phone may be out of storage.")}

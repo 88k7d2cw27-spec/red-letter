@@ -216,7 +216,8 @@ export function metres(a,b,c,d){
 const MAX_SPEED=9,STOP=8000,GAP=20000; // m/s, ms, ms
 /**
  * Turns raw fixes into distance and moving time. State is plain data so a run survives the app being closed.
- * pts rows: [ms since start, lat, lon, altitude or null, metres so far, seconds so far, segment]
+ * pts rows: [ms since start, lat, lon, altitude or null, metres so far, seconds so far, segment, heart rate if known].
+ * Imported treadmill runs have null for lat and lon.
  */
 export class Tracker{
   constructor(s){Object.assign(this,{start:0,status:'ready',auto:true,pts:[],dist:0,moving:0,seg:0,anchor:null,mark:0,lastFix:0,idle:false,bad:0,gaps:0},s)}
@@ -226,16 +227,16 @@ export class Tracker{
   settle(t){this.moving=this.time(t);this.mark=t}
   pause(t){if(this.status!=='running')return;this.settle(t);this.status='paused';this.anchor=null}
   resume(t){if(this.status!=='paused')return;this.mark=t;this.status='running';this.idle=false;this.seg++;this.anchor=null;this.lastFix=0}
-  fix({t,lat,lon,acc=5,alt=null}){
+  fix({t,lat,lon,acc=5,alt=null,hr=null}){
     if(this.status!=='running'||acc>35||t<this.start||t<this.lastFix)return false;
     const prev=this.lastFix;this.lastFix=t;
     const a=this.anchor;
-    if(!a)return this.accept(t,lat,lon,alt,0);
+    if(!a)return this.accept(t,lat,lon,alt,0,hr);
     const d=metres(a.lat,a.lon,lat,lon),dt=(t-a.t)/1000,gap=prev&&t-prev>GAP;
     if(d/Math.max(dt,.5)>MAX_SPEED){
       // one wild fix is noise; several in a row mean the earlier position was wrong
       if(++this.bad<5)return false;
-      this.seg++;this.anchor=null;return this.accept(t,lat,lon,alt,0);
+      this.seg++;this.anchor=null;return this.accept(t,lat,lon,alt,0,hr);
     }
     this.bad=0;
     if(d<Math.max(4,Math.min(acc*.4,10))){ // standing still, or GPS jitter
@@ -243,13 +244,13 @@ export class Tracker{
       return false;
     }
     if(gap)this.gaps++;
-    return this.accept(t,lat,lon,alt,d);
+    return this.accept(t,lat,lon,alt,d,hr);
   }
-  accept(t,lat,lon,alt,d){
+  accept(t,lat,lon,alt,d,hr){
     if(this.idle){this.idle=false;this.mark=t}
     this.settle(t);this.dist+=d;
     this.anchor={t,lat,lon,sec:this.moving};
-    this.pts.push([t-this.start,+lat.toFixed(6),+lon.toFixed(6),alt==null?null:+alt.toFixed(1),+this.dist.toFixed(1),+this.moving.toFixed(1),this.seg]);
+    this.pts.push([t-this.start,+lat.toFixed(6),+lon.toFixed(6),alt==null?null:+alt.toFixed(1),+this.dist.toFixed(1),+this.moving.toFixed(1),this.seg,...(hr?[hr]:[])]);
     return true;
   }
   /** Seconds per km over roughly the last 30 seconds, or null when stopped. */
@@ -283,16 +284,17 @@ export class Stepper{
 
 /* ---------- reading a finished run ---------- */
 export function splits(pts,size){
-  const out=[];let next=size,t0=0;
+  const out=[];let next=size,t0=0,beats=[];
+  const hr=()=>{const h=beats.length?Math.round(beats.reduce((a,b)=>a+b,0)/beats.length):null;beats=[];return h};
   for(let i=1;i<pts.length;i++){
-    const a=pts[i-1],b=pts[i];
+    const a=pts[i-1],b=pts[i];if(b[7])beats.push(b[7]);
     while(b[4]>=next){
       const f=(next-a[4])/(b[4]-a[4]||1),t=a[5]+f*(b[5]-a[5]);
-      out.push({dist:size,time:t-t0});t0=t;next+=size;
+      out.push({dist:size,time:t-t0,hr:hr()});t0=t;next+=size;
     }
   }
   const z=pts[pts.length-1];
-  if(z){const d=z[4]-(next-size);if(d>=50)out.push({dist:d,time:z[5]-t0,part:true})}
+  if(z){const d=z[4]-(next-size);if(d>=50)out.push({dist:d,time:z[5]-t0,part:true,hr:hr()})}
   return out;
 }
 export const EFFORTS=[['1K',1000],['1 mile',MI],['5K',5000],['10K',10000],['Half marathon',21097.5],['Marathon',42195]];
@@ -320,7 +322,7 @@ export function climb(pts){
 /* ---------- GPX ---------- */
 export function toGpx(run,pts){
   const e=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
-  const segs={};for(const p of pts)(segs[p[6]]??=[]).push(p);
+  const segs={};for(const p of pts)if(p[1]!=null)(segs[p[6]]??=[]).push(p);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="second wind" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${e(run.title)}</name><type>running</type>${Object.values(segs).map(s=>'<trkseg>'+s.map(p=>`<trkpt lat="${p[1]}" lon="${p[2]}">${p[3]==null?'':`<ele>${p[3]}</ele>`}<time>${new Date(run.start+p[0]).toISOString()}</time></trkpt>`).join('')+'</trkseg>').join('')}</trk></gpx>`;
 }
 /** fixes: [{t,lat,lon,alt}] from a file. Returns a finished tracker, or null if there is no usable run in it. */

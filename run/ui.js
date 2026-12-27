@@ -15,7 +15,7 @@ export function profile(steps,vdot,goal,{small,at}={}){
 }
 /** The route as a line, over OpenStreetMap tiles when the person has turned them on. */
 export function routeMap(pts,tiles){
-  if(!pts||pts.length<2)return '';
+  pts=pts?.filter(p=>p[1]!=null);if(!pts||pts.length<2)return '';
   const W=Math.min(innerWidth,620)-36,H=260,rad=Math.PI/180;
   const P=pts.map(p=>[(p[2]+180)/360,(1-Math.asinh(Math.tan(p[1]*rad))/Math.PI)/2,p[6]]);
   const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),lo=a=>a.reduce((m,x)=>Math.min(m,x)),hi=a=>a.reduce((m,x)=>Math.max(m,x));

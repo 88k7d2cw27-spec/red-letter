@@ -20,9 +20,10 @@ A running app in `run/`, built the same way as red letter: training plans, voice
 Open the app: https://88k7d2cw27-spec.github.io/red-letter/run/ (install it the same way as above)
 
 - **Plans** for a first 5K, 5K, 10K, half marathon, marathon or general fitness, built around your days, weekly distance and race date. Paces come from a recent race using the Daniels and Gilbert formulas.
-- **Runs** stay on your device. Back them up from Settings. GPX files can be imported, or shared to services such as Strava.
+- **Runs** stay on your device. Back them up from Settings. FIT, GPX and Garmin's zip exports can be imported, and runs can be shared as GPX.
+- **Garmin watches** can follow planned workouts, copied over as FIT files. The app explains how under Plan, Garmin watch.
 - **GPS needs the app open.** Web apps can't track location while the phone is locked, so the screen stays on and there's a pocket lock.
 
-The training and tracking logic is in `run/core.js`. Test it with `node --test run/core.test.mjs`.
+The training and tracking logic is in `run/core.js`. Garmin's FIT format is handled in `run/fit.js`. Test both with `node --test run/*.test.mjs`.
 
 `run/fonts/` holds Barlow, under the SIL Open Font License (license file in the same folder).
