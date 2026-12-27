@@ -1,5 +1,5 @@
-/* Three colours only. Coral is for bands, dots and the drawing: text on it is too hard to read. */
-:root{color-scheme:light;--ink:#55263D;--cream:#F5E8CC;--coral:#F34E3D}
+/* Three colours only. The accent is for bands, dots and the drawing. */
+:root{color-scheme:light;--ink:#55263D;--cream:#F5E8CC;--accent:#8FB0CC}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -15,17 +15,17 @@ section.wrap,section>.wrap{padding-block:clamp(44px,6vw,84px)}
 .logo{font:24px/1.2 Gloock,Georgia,serif;text-decoration:none;padding-block:8px}
 nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-weight:500}nav a:hover,nav [aria-current]{text-decoration:underline;text-decoration-thickness:2px}
 .menu{display:none;font:600 16px Figtree,sans-serif;color:inherit;background:none;border:1.5px solid;border-radius:6px;min-height:44px;padding:0 16px}
-.coral{border-block:14px solid var(--coral)}.hero{overflow:hidden}
+.band{border-block:14px solid var(--accent)}.hero{overflow:hidden}
 .hero>.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px;align-items:center;padding-block:0}
 .say{padding-block:48px}.say p{font-size:19px;max-width:48ch}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-top:28px}.acts a:not(.btn){padding-block:10px}
 .btn{display:inline-block;background:var(--ink);color:var(--cream);text-decoration:none;font-weight:600;padding:13px 24px;border-radius:6px}.btn:hover{text-decoration:underline}.btn:focus-visible{outline-color:var(--ink)}
 .face{display:block;width:100%;align-self:end;max-height:680px}
 .face-nose{overflow:visible;align-self:center}
-.skin,.ear{fill:var(--ink)}.hair{fill:var(--coral)}
+.skin,.ear{fill:var(--ink)}.hair{fill:var(--accent)}
 .line{fill:none;stroke:var(--cream);stroke-width:3;stroke-linecap:round}
 .nerve{fill:none;stroke:var(--cream);stroke-width:5;stroke-linecap:round}.nerve circle{fill:var(--cream);stroke:none}
-.n1,.n3{fill:var(--cream)}.n2{fill:var(--coral)}
+.n1,.n3{fill:var(--cream)}.n2{fill:var(--accent)}
 .lab path{stroke:var(--ink);stroke-width:1.5;fill:none}.lab .in{stroke:var(--cream)}.lab circle{fill:var(--cream);stroke:var(--ink);stroke-width:1.5}.lab text{font:500 20px Figtree,sans-serif;fill:var(--ink)}
 .face-nose .lab path{stroke:var(--cream);stroke-width:1}.face-nose .lab text{fill:var(--cream);font-size:14px}.face-nose .lab circle{r:2.5}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
@@ -34,11 +34,11 @@ nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{display:flex;align-items:center
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px 64px;align-items:start}
 .top .wrap{align-items:end}.top h1{margin:0}.top p{margin:0;font-size:19px}
 .steps{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
-.steps li{position:relative;padding-top:30px}.steps li::before{content:"";position:absolute;top:0;left:0;width:14px;height:14px;border-radius:50%;background:var(--coral)}.steps li::after{content:"";position:absolute;top:6px;left:22px;right:-24px;height:2px;background:var(--ink)}.steps li:last-child::after{display:none}
+.steps li{position:relative;padding-top:30px}.steps li::before{content:"";position:absolute;top:0;left:0;width:14px;height:14px;border-radius:50%;background:var(--accent)}.steps li::after{content:"";position:absolute;top:6px;left:22px;right:-24px;height:2px;background:var(--ink)}.steps li:last-child::after{display:none}
 .rows{margin:0 0 24px}.rows div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:4px 40px;padding-block:18px;border-top:1px solid var(--ink)}
 dt{font-weight:600;font-size:19px}dd{margin:0;max-width:66ch}.big dd{font-size:22px}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-bottom:28px}
-ul{margin:0 0 16px;padding-left:20px}li{margin-bottom:8px}.dark li::marker{color:var(--coral)}
+ul{margin:0 0 16px;padding-left:20px}li{margin-bottom:8px}.dark li::marker{color:var(--accent)}
 .urgent p{max-width:1240px;margin:0 auto;padding-block:14px}.urgent{background:var(--ink);color:var(--cream)}
 .todo{background:var(--ink);color:var(--cream);padding:2px 8px;border-radius:4px;font-size:16px}
 footer{border-top:1px solid var(--ink)}footer .wrap{padding-block:40px;font-size:15px}footer p{max-width:90ch}
