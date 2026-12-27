@@ -2,7 +2,7 @@
 
 Separate from the Red Letter app; it only shares this repository.
 
-- `details.json`: name, Ahpra number, phone, fees and so on. Anything blank shows as a dark tag on the site.
+- `details.json`: name, Ahpra number, phone and so on. Anything blank shows as a dark tag on the site.
 - `pages/`: the text of each page.
 - `style.css`, `face.mjs`: the design and the drawing.
 - Run `node build.mjs` (Node 20.11+). The website is `dist/`, ready for any static host. `dist-preview/preview.html` is every page in one file.
