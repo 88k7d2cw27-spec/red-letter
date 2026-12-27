@@ -7,7 +7,7 @@ const nerve = [
   'M366 392C318 392 270 388 206 390M300 391C270 402 244 418 204 428M262 389C244 376 228 368 208 362',
   'M364 396C336 440 296 492 214 522M300 474C268 490 240 494 208 492',
   'M372 400C360 450 350 520 346 600M354 500C366 540 380 580 384 626'];
-const lab = (x1,y1,x2,y2,t,a='start') => `<g class="lab"><path d="M${x1} ${y1}L${x2} ${y2}"/><circle cx="${x1}" cy="${y1}" r="4"/><text x="${x2+(a==='end'?-8:8)}" y="${y2+6}" text-anchor="${a}">${t}</text></g>`;
+const lab = (x1,y1,x2,y2,t,a='start') => `<g class="lab"><path d="M${x1} ${y1}L${x2} ${y2}"/><path class="in" clip-path="url(#KIND)" d="M${x1} ${y1}L${x2} ${y2}"/><circle cx="${x1}" cy="${y1}" r="4"/><text x="${x2+(a==='end'?-8:8)}" y="${y2+6}" text-anchor="${a}">${t}</text></g>`;
 const nose = `<g class="nose"><path class="n1" d="M188 274C182 296 168 314 156 328L182 338C192 320 198 296 200 280Z"/><path class="n2" d="M153 332C146 341 139 349 133 355L168 368C175 360 179 350 181 342Z"/><path class="n3" d="M129 360C120 370 124 382 137 384C143 374 156 374 166 384C178 380 176 372 168 372Z"/></g>`;
 export function face(kind='home') {
   const v = {home:'0 20 640 700', nerve:'-60 20 700 700', nose:'-40 225 420 260'}[kind];
@@ -17,9 +17,9 @@ export function face(kind='home') {
     nerve: lab(246,218,110,130,'Temporal','end') + lab(240,290,70,240,'Zygomatic','end') + lab(204,428,60,428,'Buccal','end') + lab(214,522,100,600,'Mandibular','end') + lab(346,600,190,670,'Cervical','end'),
     nose: lab(178,304,230,262,'Nasal bone') + lab(164,350,236,330,'Upper lateral cartilage') + lab(150,372,236,398,'Lower lateral cartilage')}[kind];
   return `<svg class="face face-${kind}" viewBox="${v}" role="img" aria-label="${title}">
-<path class="skin" d="${head}"/>${kind==='nose'?'':`<path class="hair" d="${hair}"/>
+<clipPath id="in-${kind}"><path d="${head}"/></clipPath><path class="skin" d="${head}"/>${kind==='nose'?'':`<path class="hair" d="${hair}"/>
 <path class="ear" d="M384 316C392 294 424 296 426 326C428 352 410 362 406 382C400 396 386 388 388 372C390 352 378 338 384 316Z"/><path class="line" d="M396 322C402 312 414 316 414 328C413 342 402 346 401 360"/>`}
 <path class="line" d="M200 296C210 306 226 307 240 300M196 250C212 238 234 238 252 248M161 449C172 450 182 448 190 444"/>
 ${kind==='nose'?'':`<g class="nerve">${nerve.map(d=>`<path d="${d}"/>`).join('')}<circle cx="402" cy="402" r="7"/></g>`}
-${nose}${labels}</svg>`;
+${nose}${labels.replaceAll("#KIND","#in-"+kind)}</svg>`;
 }

@@ -33,7 +33,7 @@ ${header(p.id)}<main id="main">${p.body}</main>${footer}<script>${js}</script></
 const link = s => s.replace(/href="([\w-]+)\.html"/g,(_,i)=>`href="#${i}"`);
 w('dist-preview/preview.html', `<!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lia ENT website draft</title><meta name="claude:search" content="Draft website for an ear, nose and throat surgeon, with pages on rhinoplasty, facial nerve reanimation, general ENT, patient information and contact. Blush and plum, with an anatomical profile drawing. Details still to add are marked in yellow.">
+<title>Lia ENT website draft</title><meta name="claude:search" content="Draft website for an ear, nose and throat surgeon, with pages on rhinoplasty, facial nerve reanimation, general ENT, patient information and contact. Mist blue, graphite and coral pink, with an anatomical profile drawing. Details still to add are shown as dark tags.">
 ${fonts}<style>${r('style.css','utf8')}[hidden]{display:none}</style></head><body>
 ${link(header(''))}<main id="main">${pages.map(p=>`<div data-page="${p.id}"${p.id==='index'?'':' hidden'}>${link(p.body)}</div>`).join('')}</main>${link(footer)}
 <script>{${js}
