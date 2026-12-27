@@ -3,6 +3,7 @@ import * as C from './core.js';
 import {S,load,get,del,saveSettings,savePlan,saveRun,removeRun,track,backup,restore} from './store.js';
 import {esc,profile,stepLen,stepName,paceRange,routeMap} from './ui.js';
 import * as F from './fit.js';
+import * as Strava from './strava.js';
 import {gps,startGps,stopGps,begin,recover,close,isLive,say} from './live.js';
 const $=s=>document.querySelector(s),view=$('#view'),DAY=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const u=()=>S.settings.units,today=()=>C.ymd(),dayOf=r=>C.ymd(new Date(r.start));
@@ -42,7 +43,7 @@ function vToday(){
   const left=p.raceDate&&C.daysBetween(d,p.raceDate);
   return head(nice(d,{weekday:'long',day:'numeric',month:'short'}))+fitnessNote()+
     (w&&!w.done&&!w.skipped?workoutCard(w,w.type==='race'?'Race day':"Today's run")
-    :w?.done?`<div class="card"><h1>${esc(w.title)} done</h1><p>${next?`Next up: ${esc(next.title)} on ${nice(next.date,{weekday:'long'})}.`:'That was the last run in your plan. Congratulations!'}</p><a class="btn" href="#/activity/${esc(w.done)}">See your run</a></div>`
+    :w?.done?`<div class="card"><h1>${esc(w.title)} done</h1><p>${next?`Next up: ${esc(next.title)} on ${nice(next.date,{weekday:'long'})}.`:'That was the last run in your plan. Congratulations!'}</p>${S.runs.some(r=>r.id===w.done)?`<a class="btn" href="#/activity/${esc(w.done)}">See your run</a>`:''}</div>`
     :next?`<div class="card"><h1>${w?'Skipped today':'Rest day'}</h1><p>Next up: <a href="#/workout/${esc(next.id)}">${esc(next.title)}</a> on ${nice(next.date,{weekday:'long',day:'numeric',month:'short'})}.</p></div>`
     :`<div class="card"><h1>Plan finished</h1><p>Take a few easy days, then pick the next goal.</p><a class="btn primary" href="#/setup">Build a new plan</a></div>`)+
     `<h2>This week</h2><div class="week">${strip}</div><div class="row" style="justify-content:space-between"><span><b class="num">${pretty(st.m)}</b> of ${pretty(plan,0)}</span></div><div class="bar"><i style="width:${Math.min(100,st.m/(plan||1)*100)}%"></i></div>`+
@@ -52,7 +53,7 @@ function vToday(){
 /* ---------- plan ---------- */
 function planRow(w){
   const run=w.done&&S.runs.find(r=>r.id===w.done),d=new Date(w.date+'T12:00');
-  return `<li class="${w.skipped?'off':''}"><a href="#/workout/${esc(w.id)}"><span class="day">${DAY[C.weekday(w.date)]}<b class="num">${d.getDate()}</b></span><span class="t"><b>${esc(w.title)}</b><small>${run?`Ran ${pretty(run.m)}`:w.skipped?'Skipped':lengthOf(w)}</small></span>${run?'<span class="tick">Done</span>':profile(w.steps,S.settings.vdot,S.plan.goal,{small:true})}</a></li>`;
+  return `<li class="${w.skipped?'off':''}"><a href="#/workout/${esc(w.id)}"><span class="day">${DAY[C.weekday(w.date)]}<b class="num">${d.getDate()}</b></span><span class="t"><b>${esc(w.title)}</b><small>${run?`Ran ${pretty(run.m)}`:w.skipped?'Skipped':lengthOf(w)}</small></span>${w.done?'<span class="tick">Done</span>':profile(w.steps,S.settings.vdot,S.plan.goal,{small:true})}</a></li>`;
 }
 function vPlan(){
   const p=S.plan;
@@ -71,7 +72,7 @@ function vWorkout(id){
   const mon=C.monday(w.date),opts=DAY.map((n,i)=>C.addDays(mon,i)).filter(d=>d===w.date||d>=today()&&(!S.plan.raceDate||d<S.plan.raceDate));
   return head(esc(w.title),'#/plan')+`<p class="mute">${nice(w.date)}, ${lengthOf(w)}</p>${profile(w.steps,S.settings.vdot,S.plan.goal)}<p>${esc(w.why)}</p>
   <ul class="steps">${w.steps.map(s=>s.repeat?`<li class="rep"><b>Repeat ${s.repeat} times</b><ul>${s.steps.map(stepRow).join('')}</ul></li>`:stepRow(s)).join('')}</ul>
-  ${w.done?`<a class="btn primary wide" href="#/activity/${esc(w.done)}">See your run</a>`:`<a class="btn primary wide" href="#/start/${esc(id)}">Start</a>
+  ${w.done?(S.runs.some(r=>r.id===w.done)?`<a class="btn primary wide" href="#/activity/${esc(w.done)}">See your run</a>`:'<p class="tick">Done</p>'):`<a class="btn primary wide" href="#/start/${esc(id)}">Start</a>
   ${w.type!=='race'&&opts.length>1?`<label><span>Move to another day</span><select data-c="move" data-id="${esc(id)}">${opts.map(d=>{const o=S.plan.workouts.find(x=>x.date===d&&x!==w);return `<option value="${d}" ${d===w.date?'selected':''}>${nice(d,{weekday:'long',day:'numeric',month:'short'})}${o&&!o.done?` (swap with ${esc(o.title)})`:''}</option>`}).join('')}</select></label>`:''}
   <button data-a="watch" data-id="${esc(id)}" class="wide" style="margin-top:10px">Send to Garmin watch</button>
   <div class="row" style="margin-top:10px"><a class="btn" href="#/log/${esc(id)}">Already ran it</a><button data-a="skip" data-id="${esc(id)}" class="plain">${w.skipped?'Put it back':'Skip this run'}</button></div>`}`;
@@ -146,7 +147,7 @@ const FEEL=['Very easy','Easy','Moderate','Hard','All out'];
 const guessTitle=t=>{const h=new Date(t).getHours();return h<12?'Morning run':h<17?'Afternoon run':'Evening run'};
 const local=t=>{const d=new Date(t);return `${C.ymd(d)}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 function runForm(r,mode){ // mode: live, edit, log
-  const gpsRun=mode==='live'?!r.indoor:r.source==='gps'||r.source==='import';
+  const gpsRun=mode==='live'?!r.indoor:['gps','import','strava'].includes(r.source);
   const day=S.plan&&mode!=='edit'&&!r.workoutId&&S.plan.workouts.find(w=>w.date===C.ymd(new Date(r.start))&&!w.done);
   return `<form data-f="run" data-mode="${mode}" data-id="${esc(r.id||'')}">
   ${mode==='log'?`<label><span>When</span><input type="datetime-local" name="when" value="${local(r.start)}" max="${local(Date.now()+6e4)}" required></label>`:''}
@@ -178,6 +179,7 @@ async function onRun(f){
   if(!old){r.id=String(r.start);while(S.runs.some(x=>x.id===r.id))r.id=String(+r.id+1)}
   if(p?.pts.length>1){r.efforts=C.efforts(p.pts);r.climb=C.climb(p.pts)}
   await saveRun(r,p&&!p.indoor?p.pts:null);
+  if(r.source==='strava')await Strava.setOwn(r.id,{feel:r.feel,notes:r.notes,...(r.title!==old.title?{title:r.title}:{})});
   const w=workout(p?.workoutId||f.dataset.workout||(f.link?.checked?f.link.value:''));
   if(w&&!w.done){w.done=r.id;w.skipped=false;await savePlan()}
   await suggest(r,w);
@@ -188,7 +190,7 @@ async function onRun(f){
 async function suggest(r,w){
   let best=null;const all=r.efforts?Object.entries(r.efforts).map(([n,s])=>[n,C.EFFORTS.find(e=>e[0]===n)[1],s]):[[pretty(r.m),r.m,r.s]];
   for(const [name,m,s] of all){if(m<3000)continue;const v=C.vdotFromRace(m,s);if(v<85&&(!best||v>best.vdot))best={name,s,vdot:v}}
-  if(r.source==='import'&&!r.efforts||Date.now()-r.start>42*864e5||S.settings.suggest?.vdot>=best?.vdot)return;
+  if((r.source==='import'||r.source==='strava')&&!r.efforts&&r.indoor||Date.now()-r.start>42*864e5||S.settings.suggest?.vdot>=best?.vdot)return;
   if(best&&(S.settings.vdot?best.vdot>S.settings.vdot+.5:r.feel>=4||w?.type==='race')){S.settings.suggest=best;await saveSettings()}
 }
 
@@ -204,20 +206,25 @@ function vActivity(){
   <div class="axis"><span>${nice(C.addDays(mon,-77),{day:'numeric',month:'short'})}</span><span>This week</span></div>
   <p>This year: <b class="num">${pretty(yr.reduce((a,r)=>a+r.m,0),0)}</b> over ${yr.length} run${yr.length===1?'':'s'}</p>
   ${tops.length?`<h2>Best times</h2><table><tbody>${tops.map(t=>`<tr><td><b>${t.n}</b></td><td class="num">${C.fmtTime(t.s)}</td><td><a href="#/activity/${esc(t.r.id)}">${nice(dayOf(t.r),{day:'numeric',month:'short',year:'numeric'})}</a></td></tr>`).join('')}</tbody></table>`:''}
+  ${tops.length&&S.runs.some(r=>r.source==='strava')?'<p><small>Best times leave out runs synced from Strava.</small></p>':''}
   <h2>Runs</h2><ul class="list">${list.map(r=>`<li><a href="#/activity/${esc(r.id)}"><span class="t"><b>${esc(r.title)}</b><small>${nice(dayOf(r),{weekday:'short',day:'numeric',month:'short'})}, ${C.fmtTime(r.s)}, ${C.fmtPace(r.s/r.m*1000,u())} /${u()}</small></span><b class="num" style="font-size:1.35rem">${pretty(r.m,2)}</b></a></li>`).join('')}</ul>
   ${S.runs.length>list.length?'<button data-a="all" class="plain">Show all runs</button>':''}<p><a class="btn" href="#/log">Add a past run</a></p>`;
 }
+const tried=new Set(); // Strava runs whose route was asked for since the app opened
 async function vRun(id){
   const r=S.runs.find(x=>x.id===id);if(!r)return vActivity();
-  const pts=await track(id),sp=pts?C.splits(pts,C.unit(u())):[],pc=s=>s.time/s.dist*1000,fast=Math.min(...sp.map(pc)),w=S.plan?.workouts.find(w=>w.done===id);
+  const st=r.source==='strava',pts=await track(id),loading=st&&!pts&&!tried.has(id);
+  if(loading){tried.add(id);Strava.loadTrack(r).catch(e=>toast(e.message)).then(()=>{if(location.hash===`#/activity/${id}`)render()})}
+  const sp=pts?C.splits(pts,C.unit(u())):[],pc=s=>s.time/s.dist*1000,fast=Math.min(...sp.map(pc)),w=S.plan?.workouts.find(w=>w.done===id);
   const tops=TOPS().filter(t=>t.r.id===id),beats=sp.some(s=>s.hr),routed=pts?.some(p=>p[1]!=null);
   return head(esc(r.title),'#/activity')+`<p class="mute">${nice(dayOf(r))} at ${new Date(r.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}${r.source==='indoor'||r.indoor?', indoors':''}${w&&w.title!==r.title?`, counted as ${esc(w.title)}`:''}</p>${stats(r)}
-  ${tops.length?`<p><b>Your best ${tops.map(t=>t.n).join(', ')}</b></p>`:''}${routeMap(pts,S.settings.map)}
+  ${tops.length?`<p><b>Your best ${tops.map(t=>t.n).join(', ')}</b></p>`:''}${routeMap(pts,S.settings.map)}${loading?'<p class="mute">Getting the route from Strava…</p>':''}
   ${r.climb!=null||r.feel||r.hr?`<p>${[r.hr&&`Heart rate averaged ${r.hr}${r.maxHr?` and peaked at ${r.maxHr}`:''}`,r.climb!=null&&`Climbed about ${u()==='mi'?Math.round(r.climb*3.281)+' ft':r.climb+' m'}`,r.feel&&`Felt ${FEEL[r.feel-1]?.toLowerCase()}`].filter(Boolean).join('. ')}.</p>`:''}
   ${r.notes?`<p style="white-space:pre-wrap">${esc(r.notes)}</p>`:''}
   ${sp.length?`<h2>Splits</h2><table><thead><tr><th>${u()}</th><th style="width:${beats?45:60}%"></th>${beats?'<th>Heart rate</th>':''}<th>Pace</th></tr></thead><tbody>${sp.map((s,i)=>`<tr><td>${s.part?(s.dist/C.unit(u())).toFixed(2):i+1}</td><td><div class="bar"><i style="width:${Math.max(4,fast/pc(s)*100)}%"></i></div></td>${beats?`<td>${s.hr||'–'}</td>`:''}<td>${C.fmtPace(pc(s),u())}</td></tr>`).join('')}</tbody></table>`:''}
-  <p class="row" style="margin-top:28px"><a class="btn" href="#/edit/${esc(id)}">Edit</a>${w?`<button data-a="unlink" data-id="${esc(id)}">Not my planned run</button>`:''}${routed?`<button data-a="gpx" data-id="${esc(id)}">Share GPX</button>`:''}<button data-a="run-del" data-id="${esc(id)}" class="plain danger">Delete</button></p>
-  ${routed?'<p><small>To put this run on Strava, share the GPX file and upload it at strava.com/upload.</small></p>':''}`;
+  <p class="row" style="margin-top:28px"><a class="btn" href="#/edit/${esc(id)}">Edit</a>${w?`<button data-a="unlink" data-id="${esc(id)}">Not my planned run</button>`:''}${routed&&!st?`<button data-a="gpx" data-id="${esc(id)}">Share GPX</button>`:''}<button data-a="run-del" data-id="${esc(id)}" class="plain danger">${st?'Hide':'Delete'}</button></p>
+  ${st?`<p><a href="https://www.strava.com/activities/${esc(id)}" target="_blank" rel="noopener">View on Strava</a></p><p><small>Data from Strava${r.device?`, recorded on ${esc(r.device)}`:', which may include data from Garmin devices'}.</small></p>`:''}
+  ${routed&&!st?'<p><small>To put this run on Strava, share the GPX file and upload it at strava.com/upload.</small></p>':''}`;
 }
 
 /* ---------- settings ---------- */
@@ -230,18 +237,21 @@ function vSettings(){
   <form data-f="fitness"><fieldset><legend>Update from a race</legend><div class="pair"><select name="rdist" aria-label="Distance">${RACE_OPTS}</select><input name="rtime" aria-label="Finish time" placeholder="Time, e.g. 27:30" autocomplete="off" required></div></fieldset><p class="danger" id="err" role="alert"></p><button>Update paces</button></form>
   <h2>Your data</h2><p>Runs are stored only on this device. Save a backup now and then, because clearing your browser data deletes them.</p>
   <p class="row"><button data-a="backup">Save a backup</button><label class="btn" style="margin:0">Restore backup<input type="file" data-c="restore" accept=".json,application/json"></label></p>
-  <p class="row"><label class="btn" style="margin:0">Import runs<input type="file" data-c="gpx" multiple></label><a class="btn" href="#/garmin">Garmin watch</a></p><p><small>Import takes FIT, GPX and Garmin's zip files.</small></p>`;
+  <p class="row"><label class="btn" style="margin:0">Import runs<input type="file" data-c="gpx" multiple></label><a class="btn" href="#/garmin">Garmin watch</a><a class="btn" href="#/strava">Strava</a></p><p><small>Import takes FIT, GPX and Garmin's zip files.</small></p>`;
 }
 async function share(name,type,text){
   const f=new File([text],name,{type});
   if(navigator.maxTouchPoints&&navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
 }
+const planned=r=>S.plan?.workouts.find(w=>w.date===dayOf(r)&&!w.done&&r.m>=total(w).m*.4);
 /** Saves a run from elsewhere and ticks off that day's workout. False when the run is already here. */
 async function addImported({pts,title,...r}){
-  if(S.runs.some(x=>Math.abs(x.start-r.start)<18e4))return false;
-  const w=S.plan?.workouts.find(w=>w.date===dayOf(r)&&!w.done&&r.m>=total(w).m*.4);
-  const run={...r,id:String(Math.round(r.start)),title:(title||w?.title||guessTitle(r.start)).slice(0,80),notes:'',feel:null,source:'import'};
+  const same=S.runs.find(x=>Math.abs(x.start-r.start)<18e4);
+  if(same&&same.source!=='strava')return false;
+  if(same)await removeRun(same.id); // a file can be kept for good, a synced run can't
+  const w=planned(r);
+  const run={...r,id:String(Math.round(r.start)),title:(title||w?.title||guessTitle(r.start)).slice(0,80),notes:same?.notes||'',feel:same?.feel||null,source:'import'};
   if(pts&&!r.indoor)run.efforts=C.efforts(pts);
   await saveRun(run,pts);
   if(w){w.done=run.id;w.skipped=false;await savePlan()}
@@ -270,6 +280,50 @@ async function importFiles(files){
   toast([`${n} run${n===1?'':'s'} imported`,ticked&&`${ticked} planned run${ticked===1?'':'s'} ticked off`,dup&&`${dup} already here`,bad&&`${bad} had no run in ${bad===1?'it':'them'}`].filter(Boolean).join(', '));
 }
 
+/* ---------- Strava ---------- */
+async function syncStrava(){
+  const fresh=await Strava.sync(async r=>{const w=planned(r);if(w){w.done=r.id;w.skipped=false;await savePlan()}});
+  for(const r of fresh)await suggest(r);
+  return fresh.length;
+}
+async function autoSync(){
+  if(!Strava.connected()||isLive()||pending||Date.now()-(Strava.T.synced||0)<6e5)return;
+  try{await syncStrava();if(!isLive()&&!pending&&/^#\/(today|plan|activity)?$/.test(location.hash||'#/'))render()}
+  catch(e){if(e instanceof Strava.StravaError){if(e.status)toast(e.message)}else console.error(e)}
+}
+function vStrava(){
+  const T=Strava.T,h=head('Strava','#/settings');
+  if(Strava.connected())return h+`<p>Connected. Your runs sync each time you open the app, and tick off the workout planned for that day.</p><p class="mute">${T.synced?`Last synced ${new Date(T.synced).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}`:'Not synced yet'}</p>
+    <button data-a="strava-sync" class="primary wide">Sync now</button>
+    <div class="note"><p>Strava lets apps keep its data for seven days at most. If you don't open this app for a week, those runs disappear and come back at the next sync. It shows the last six months.</p><p>To keep a run here for good, <a href="#/garmin">import its Garmin file</a>.</p></div>
+    <button data-a="strava-off" class="plain danger">Disconnect and delete Strava data</button>`;
+  return h+`<p>See your Strava runs here and tick off your plan automatically. If Garmin Connect already sends runs to Strava, your watch runs will come through too.</p>
+  <div class="note"><p>You need a paid Strava subscription. Strava requires one to use its API, even for a personal app like this.</p></div>
+  <h2>Set it up once</h2><ol style="padding-left:1.3em"><li>Open <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> and create an app. Any name will do.</li><li>For <b>Authorization Callback Domain</b>, enter <b>${esc(location.hostname)}</b></li><li>Copy the Client ID and Client Secret into the boxes below.</li></ol>
+  <form data-f="strava"><label><span>Client ID</span><input name="cid" inputmode="numeric" pattern="[0-9]+" autocomplete="off" value="${esc(T.id)}" required></label>
+  <label><span>Client Secret</span><input name="secret" type="password" autocomplete="off" value="${esc(T.secret)}" required></label>
+  <p><small>These stay on this device and are only sent to Strava. They aren't included in backups.</small></p>
+  <p class="danger" id="err" role="alert"></p><button class="primary wide">Connect to Strava</button></form>
+  ${T.state?'<form data-f="code"><h2>Finish connecting</h2><label><span>Code from Strava</span><input name="code" autocomplete="off" required></label><button>Finish</button><p><small>Only needed if Strava sent you back to a page showing a code.</small></p></form>':''}`;
+}
+/** Strava sends people back here with a code in the address. */
+async function fromStrava(){
+  const q=new URLSearchParams(location.search);if(!q.has('state'))return;
+  const code=q.get('code'),state=q.get('state');
+  history.replaceState(null,'',Strava.redirect()+'#/strava');
+  if(q.has('error')||!code)return toast('Strava was not connected.');
+  if(!Strava.ours(state)){
+    view.innerHTML=`<h1>Nearly there</h1><p>Copy this code, then open second wind from your home screen and paste it under Settings, Strava.</p><label><span>Code</span><input id="code" readonly value="${esc(`${code}.${state}`)}"></label><button data-a="copy" class="primary wide">Copy code</button>`;
+    document.body.classList.add('modal');return true;
+  }
+  if(!/activity:read/.test(q.get('scope')||''))return toast('Strava needs permission to view your activities. Connect again and leave that box ticked.');
+  await connect(code,state);
+}
+async function connect(code,state){
+  try{await Strava.finish(code,state);toast('Connected. Syncing…');const n=await syncStrava();toast(`${n} run${n===1?'':'s'} synced from Strava`)}
+  catch(e){if(!(e instanceof Strava.StravaError))console.error(e);toast(e.message)}
+}
+
 /* ---------- Garmin ---------- */
 const soon=()=>S.plan?S.plan.workouts.filter(w=>w.date>=today()&&w.date<=C.addDays(today(),13)&&!w.done&&!w.skipped):[];
 function vGarmin(){
@@ -285,14 +339,14 @@ function vGarmin(){
 
 /* ---------- routing ---------- */
 const ROUTES={today:vToday,plan:vPlan,workout:vWorkout,setup:vSetup,start:vStart,save:vSave,log:vLog,activity:id=>id?vRun(id):vActivity(),settings:vSettings,
-  garmin:vGarmin,edit:id=>{const r=S.runs.find(x=>x.id===id);return r?head('Edit run',`#/activity/${esc(id)}`)+runForm(r,'edit'):vActivity()}};
+  garmin:vGarmin,strava:vStrava,edit:id=>{const r=S.runs.find(x=>x.id===id);return r?head('Edit run',`#/activity/${esc(id)}`)+runForm(r,'edit'):vActivity()}};
 let lastPath,seq=0;
 async function render(){
   if(pending&&location.hash!=='#/save')return location.replace('#/save'); // a finished run has to be saved or discarded first
   const [,name='today',arg]=decodeURIComponent(location.hash).split('/'),me=++seq,html=await (ROUTES[name]||vToday)(arg);
   if(me!==seq)return; // a newer screen was asked for while this one loaded
   view.innerHTML=html;
-  const tab={today:'today',settings:'today',garmin:'plan',setup:'plan',plan:'plan',workout:'plan',start:'start'}[name]||'activity';
+  const tab={today:'today',settings:'today',strava:'today',garmin:'plan',setup:'plan',plan:'plan',workout:'plan',start:'start'}[name]||'activity';
   document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#/'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.body.classList.toggle('modal',name==='save'&&!!pending||isLive());
   if(lastPath!==location.hash){scrollTo(0,0);lastPath=location.hash}
@@ -310,12 +364,15 @@ const ACT={
   async discard(){if(!confirm('Discard this run? It will not be saved.'))return;pending=null;await close();go('#/today')},
   async skip(b){const w=workout(b.dataset.id);w.skipped=!w.skipped;await savePlan();render()},
   async 'plan-del'(){if(!confirm('Delete this plan? Your runs are kept.'))return;S.plan=null;await savePlan();render()},
-  async 'run-del'(b){if(!confirm('Delete this run? This cannot be undone.'))return;await removeRun(b.dataset.id);go('#/activity')},
+  async 'run-del'(b){const id=b.dataset.id,st=S.runs.find(r=>r.id===id)?.source==='strava';if(!confirm(st?'Hide this run? It stays on Strava.':'Delete this run? This cannot be undone.'))return;await (st?Strava.hide(id):removeRun(id));go('#/activity')},
   async 'fit-yes'(){S.settings.vdot=S.settings.suggest.vdot;delete S.settings.suggest;await saveSettings();render();toast('Paces updated')},
   async 'fit-no'(){delete S.settings.suggest;await saveSettings();render()},
   async watch(b){const w=workout(b.dataset.id);await share(F.fitName(w),'application/octet-stream',F.workoutFit(w,S.settings.vdot,S.plan.goal))},
   async 'watch-all'(){const ws=soon();await share(`workouts-${today()}.zip`,'application/zip',F.zip(ws.map((w,i)=>[F.fitName(w),F.workoutFit(w,S.settings.vdot,S.plan.goal,Date.now()+i*1000)])))},
-  async unlink(b){const w=S.plan?.workouts.find(w=>w.done===b.dataset.id);if(w){w.done=null;await savePlan()}render()},
+  async unlink(b){const w=S.plan?.workouts.find(w=>w.done===b.dataset.id);if(w){w.done=null;await savePlan();if(S.runs.find(r=>r.id===b.dataset.id)?.source==='strava')await Strava.setOwn(b.dataset.id,{nolink:true})}render()},
+  async 'strava-sync'(){toast('Syncing…');const n=await syncStrava();toast(n?`${n} new run${n===1?'':'s'} from Strava`:'Up to date');render()},
+  async 'strava-off'(){if(!confirm('Disconnect Strava? Its runs will be removed from this app. They stay on Strava.'))return;await Strava.disconnect();delete S.settings.suggest;await saveSettings();render();toast('Disconnected. Strava data on this device was deleted.')},
+  async copy(){await navigator.clipboard.writeText($('#code').value);toast('Copied')},
   bar(b){barAt=+b.dataset.i;render()},all(){showAll=true;render()},
   'voice-test'(){say('One kilometre. 5 minutes 30 seconds. Looking good.',true);toast("Can't hear it? Check the volume and turn off silent mode.")},
   async backup(){await share(`second-wind-${today()}.json`,'application/json',await backup())},
@@ -323,7 +380,10 @@ const ACT={
 };
 view.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)Promise.resolve(ACT[b.dataset.a]?.(b)).catch(fail)});
 view.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
-  ({setup:onSetup,run:onRun,fitness:async f=>{const v=readFitness(f.rdist.value,f.rtime.value);if(!v)return $('#err').textContent='Check the time. Use minutes and seconds, like 27:30.';S.settings.vdot=v;delete S.settings.suggest;await saveSettings();render();toast('Paces updated')}})[f.dataset.f](f).catch(fail)});
+  ({setup:onSetup,run:onRun,
+   strava:async f=>{location.href=await Strava.authorise(f.cid.value.trim(),f.secret.value.trim())},
+   code:async f=>{const [c,s]=f.code.value.trim().split('.');await connect(c,s);render()},
+   fitness:async f=>{const v=readFitness(f.rdist.value,f.rtime.value);if(!v)return $('#err').textContent='Check the time. Use minutes and seconds, like 27:30.';S.settings.vdot=v;delete S.settings.suggest;await saveSettings();render();toast('Paces updated')}})[f.dataset.f](f).catch(fail)});
 view.addEventListener('change',async e=>{
   const t=e.target,c=t.dataset.c;
   if(t.name==='goal'){
@@ -342,16 +402,17 @@ view.addEventListener('change',async e=>{
     }else if(c==='gpx'&&t.files.length){toast('Importing…');await importFiles([...t.files]);t.value=''}
   }catch(x){fail(x)}
 });
-function fail(x){console.error(x);toast("That didn't save. Your phone may be out of storage.")}
+function fail(x){if(x instanceof Strava.StravaError)return toast(x.message);console.error(x);toast("That didn't save. Your phone may be out of storage.")}
 
 /* ---------- open ---------- */
 try{
-  await load();
+  await load();await Strava.init();
+  const stop=await fromStrava();
   const x=await get('kv','live');
   if(x){if(Date.now()-x.saved<864e5||x.k.dist>100||x.indoor)recover(x,finished);else await del('kv','live')}
-  await render();
+  if(!stop){await render();autoSync()}
 }catch(x){console.error(x);view.innerHTML='<h1>Storage is blocked</h1><p>second wind keeps your runs on this device, and this browser window won\'t allow it. Open it in a normal window, not a private one.</p>'}
 // a new day, or coming back later: show the right date
 let shown=today();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&today()!==shown&&!isLive()&&!pending){shown=today();render()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoSync();if(document.visibilityState==='visible'&&today()!==shown&&!isLive()&&!pending){shown=today();render()}});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -34,8 +34,9 @@ export async function removeRun(id){
 }
 export const track=id=>get('tracks',id);
 export async function backup(){
-  const tracks={};for(const r of S.runs){const t=await track(r.id);if(t)tracks[r.id]=t}
-  return JSON.stringify({app:'second-wind',version:1,settings:S.settings,plan:S.plan,runs:S.runs,tracks});
+  const runs=S.runs.filter(r=>r.source!=='strava'),tracks={}; // Strava's runs come back from Strava
+  for(const r of runs){const t=await track(r.id);if(t)tracks[r.id]=t}
+  return JSON.stringify({app:'second-wind',version:1,settings:S.settings,plan:S.plan,runs,tracks});
 }
 /** Adds runs from a backup; the plan and settings come with it only if there is no plan here yet. */
 export async function restore(text){
@@ -43,7 +44,7 @@ export async function restore(text){
   if(b?.app!=='second-wind'||!Array.isArray(b.runs))throw new Error('not a backup');
   const have=new Set(S.runs.map(r=>r.id));let n=0;
   for(const r of b.runs){
-    if(!/^\d+$/.test(r?.id)||have.has(r.id)||![r.start,r.m,r.s].every(Number.isFinite))continue;
+    if(!/^\d+$/.test(r?.id)||have.has(r.id)||r.source==='strava'||![r.start,r.m,r.s].every(Number.isFinite))continue;
     await saveRun(r,Array.isArray(b.tracks?.[r.id])?b.tracks[r.id]:null);n++;
   }
   if(!S.plan&&Array.isArray(b.plan?.workouts)){S.plan=b.plan;Object.assign(S.settings,b.settings);await savePlan();await saveSettings()}
