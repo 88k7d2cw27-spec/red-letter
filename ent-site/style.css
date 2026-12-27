@@ -26,7 +26,8 @@ nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{display:flex;align-items:center
 .line{fill:none;stroke:var(--cream);stroke-width:3;stroke-linecap:round}
 .nerve{fill:none;stroke:var(--cream);stroke-width:5;stroke-linecap:round}.nerve circle{fill:var(--cream);stroke:none}
 .n1,.n3{fill:var(--cream)}.n2{fill:var(--accent)}
-.lab path{stroke:var(--ink);stroke-width:1.5;fill:none}.lab .in{stroke:var(--cream)}.lab circle{fill:var(--cream);stroke:var(--ink);stroke-width:1.5}.lab text{font:500 20px Figtree,sans-serif;fill:var(--ink)}
+.air{fill:var(--cream)}.tongue,.gland{fill:var(--accent)}.gland{stroke:var(--ink);stroke-width:3}.turb,.cord{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round}.tube{fill:none;stroke:var(--cream);stroke-width:5;stroke-linecap:round}
+.lab path{stroke:var(--ink);stroke-width:1.5;fill:none}.lab .in{stroke:var(--cream)}.lab.on text{fill:var(--cream)}.dark-line .in{display:none}.lab circle{fill:var(--cream);stroke:var(--ink);stroke-width:1.5}.lab text{font:500 20px Figtree,sans-serif;fill:var(--ink)}
 .face-nose .lab path{stroke:var(--cream);stroke-width:1}.face-nose .lab text{fill:var(--cream);font-size:14px}.face-nose .lab circle{r:2.5}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
 .trio a{text-decoration:none;display:flex;flex-direction:column;border-top:2px solid;padding-top:20px}.trio b{margin-top:auto;font-weight:600;text-decoration:underline;text-underline-offset:4px}.trio a:hover b{text-decoration-thickness:3px}.trio h2{font-size:30px;margin-bottom:12px}
