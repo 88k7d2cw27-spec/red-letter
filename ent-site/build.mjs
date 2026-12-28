@@ -16,7 +16,7 @@ const pages = ['index',...menu.map(m=>m[0])].map(id => {
   const s = r(`pages/${id}.html`,'utf8');
   return {id, title:s.match(/title: (.*?)-->/)[1], desc:s.match(/desc: (.*?)-->/)[1], body:fill(s.replace(/<!--.*?-->\n/g,''))};
 });
-const fonts = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gloock&display=swap" rel="stylesheet">';
+const fonts = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">';
 const header = cur => `<a class="skip" href="#main">Skip to content</a><header class="site"><div class="wrap"><a class="logo" href="index.html">${val('name')}</a><button class="menu" id="menu" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav" aria-label="Main">${menu.map(([i,t])=>`<a href="${i}.html"${i===cur?' aria-current="page"':''}>${t}</a>`).join('')}</nav></div></header>`;
 const footer = `<footer><div class="wrap"><p><strong>${val('name')}</strong> &nbsp; Ahpra registration: ${val('ahpra')} &nbsp; ${val('registration')}</p><p>All surgery carries risks. Before going ahead, consider seeking a second opinion from an appropriately qualified health practitioner. This website gives general information and does not replace a consultation.</p></div></footer>`;
 const js = `document.documentElement.classList.add('js');const m=document.getElementById('menu'),n=document.getElementById('nav');m.onclick=()=>m.setAttribute('aria-expanded',n.classList.toggle('open'));`;
