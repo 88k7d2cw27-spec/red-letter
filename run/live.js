@@ -25,9 +25,16 @@ function beep(freq=880,len=.12){
   if(!audio||!S.settings.voice)return;
   try{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=freq;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len)}catch{}
 }
+/** Voices on this device that speak the person's language, their own region first. */
+export function voices(){
+  const me=(navigator.language||'en').replace('_','-'),lang=v=>v.lang.replace('_','-'),near=v=>lang(v)===me?0:1;
+  return (window.speechSynthesis?.getVoices?.()||[]).filter(v=>lang(v).split('-')[0]===me.split('-')[0]).sort((a,b)=>near(a)-near(b)||a.name.localeCompare(b.name));
+}
 export function say(text,force){
   if(!(S.settings.voice||force)||!window.speechSynthesis)return;
-  const u=new SpeechSynthesisUtterance(text);u.lang=navigator.language||'en';speechSynthesis.speak(u);
+  const u=new SpeechSynthesisUtterance(text);u.lang=navigator.language||'en';u.rate=S.settings.rate||1;
+  const v=S.settings.voiceId&&voices().find(v=>v.voiceURI===S.settings.voiceId);if(v){u.voice=v;u.lang=v.lang}
+  speechSynthesis.speak(u);
 }
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const sayTime=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return [h&&plural(h,'hour'),m&&plural(m,'minute'),x&&plural(x,'second')].filter(Boolean).join(' ')||'0 seconds'};

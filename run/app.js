@@ -4,7 +4,7 @@ import {S,load,get,del,saveSettings,savePlan,saveRun,removeRun,track,backup,rest
 import {esc,profile,stepLen,stepName,paceRange,routeMap} from './ui.js';
 import * as F from './fit.js';
 import * as Strava from './strava.js';
-import {gps,startGps,stopGps,begin,recover,close,isLive,say} from './live.js';
+import {gps,startGps,stopGps,begin,recover,close,isLive,say,voices} from './live.js';
 const $=s=>document.querySelector(s),view=$('#view'),DAY=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const u=()=>S.settings.units,today=()=>C.ymd(),dayOf=r=>C.ymd(new Date(r.start));
 const nice=(d,o={weekday:'long',day:'numeric',month:'long'})=>new Date(d+'T12:00').toLocaleDateString(undefined,o);
@@ -231,14 +231,23 @@ async function vRun(id){
 function vSettings(){
   const s=S.settings,sw=(k,l,d='')=>`<label class="switch"><span>${l}${d&&`<small>${d}</small>`}</span><input type="checkbox" role="switch" data-c="${k}" ${s[k]?'checked':''}></label>`;
   return head('Settings','#/today')+`<fieldset><legend>Units</legend><div class="choices">${radio('units','km','Kilometres',s.units==='km')}${radio('units','mi','Miles',s.units==='mi')}</div></fieldset>
-  ${sw('voice','Voice coach')}${sw('autopause','Auto-pause','Stops the clock when you stop on easy and free runs')}${sw('map','Street map behind routes','Loads map images from OpenStreetMap, which shows them the area you ran in')}
-  <button data-a="voice-test">Test the voice</button>
+  ${sw('voice','Voice coach')}
+  <label style="margin-top:0"><span>Voice</span><select data-c="voiceId" id="voices"></select></label>
+  <fieldset><legend>Speaking speed</legend><div class="choices">${[[.85,'Slower'],[1,'Normal'],[1.15,'Faster']].map(([v,l])=>radio('rate',v,l,(s.rate||1)===v)).join('')}</div></fieldset>
+  <button data-a="voice-test" style="margin-bottom:18px">Test the voice</button>
+  ${sw('autopause','Auto-pause','Stops the clock when you stop on easy and free runs')}${sw('map','Street map behind routes','Loads map images from OpenStreetMap, which shows them the area you ran in')}
   <h2>Training paces</h2>${s.vdot?`<table><tbody>${['easy','marathon','half','tempo','interval'].map(z=>`<tr><td><b>${C.ZONES[z].name}</b></td><td>${paceRange(z,s.vdot,null,u())}</td></tr>`).join('')}</tbody></table>`:'<p>Enter a recent race or hard effort to get target paces.</p>'}
   <form data-f="fitness"><fieldset><legend>Update from a race</legend><div class="pair"><select name="rdist" aria-label="Distance">${RACE_OPTS}</select><input name="rtime" aria-label="Finish time" placeholder="Time, e.g. 27:30" autocomplete="off" required></div></fieldset><p class="danger" id="err" role="alert"></p><button>Update paces</button></form>
   <h2>Your data</h2><p>Runs are stored only on this device. Save a backup now and then, because clearing your browser data deletes them.</p>
   <p class="row"><button data-a="backup">Save a backup</button><label class="btn" style="margin:0">Restore backup<input type="file" data-c="restore" accept=".json,application/json"></label></p>
   <p class="row"><label class="btn" style="margin:0">Import runs<input type="file" data-c="gpx" multiple></label><a class="btn" href="#/garmin">Garmin watch</a><a class="btn" href="#/strava">Strava</a></p><p><small>Import takes FIT, GPX and Garmin's zip files.</small></p>`;
 }
+/** Phones hand over their list of voices a moment after the page opens, so this runs again when it arrives. */
+function fillVoices(){
+  const e=$('#voices');if(!e)return;const list=voices(),me=S.settings.voiceId,place=l=>{try{return new Intl.DisplayNames(undefined,{type:'region'}).of(l.replace('_','-').split('-')[1])}catch{return l}};
+  e.innerHTML=`<option value="">Phone's default voice</option>${list.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===me?'selected':''}>${esc(v.name)} (${esc(place(v.lang))})</option>`).join('')}`;
+}
+window.speechSynthesis?.addEventListener?.('voiceschanged',fillVoices);
 async function share(name,type,text){
   const f=new File([text],name,{type});
   if(navigator.maxTouchPoints&&navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}}
@@ -351,6 +360,7 @@ async function render(){
   document.body.classList.toggle('modal',name==='save'&&!!pending||isLive());
   if(lastPath!==location.hash){scrollTo(0,0);lastPath=location.hash}
   if(name==='setup')setupFields();
+  if(name==='settings')fillVoices();
   if(!isLive()){
     if(name==='start'){gps.on=gpsNote;if(!indoor&&gps.id==null)startGps();gpsNote()}else if(gps.id!=null)stopGps();
   }
@@ -374,7 +384,7 @@ const ACT={
   async 'strava-off'(){if(!confirm('Disconnect Strava? Its runs will be removed from this app. They stay on Strava.'))return;await Strava.disconnect();delete S.settings.suggest;await saveSettings();render();toast('Disconnected. Strava data on this device was deleted.')},
   async copy(){await navigator.clipboard.writeText($('#code').value);toast('Copied')},
   bar(b){barAt=+b.dataset.i;render()},all(){showAll=true;render()},
-  'voice-test'(){say('One kilometre. 5 minutes 30 seconds. Looking good.',true);toast("Can't hear it? Check the volume and turn off silent mode.")},
+  'voice-test'(){window.speechSynthesis?.cancel();say('One kilometre. 5 minutes 30 seconds. Looking good.',true);toast("Can't hear it? Check the volume and turn off silent mode.")},
   async backup(){await share(`second-wind-${today()}.json`,'application/json',await backup())},
   async gpx(b){const r=S.runs.find(x=>x.id===b.dataset.id);await share(`run-${dayOf(r)}.gpx`,'application/gpx+xml',C.toGpx(r,await track(r.id)))},
 };
@@ -393,6 +403,7 @@ view.addEventListener('change',async e=>{
   try{
     if(t.name==='units'){S.settings.units=t.value;await saveSettings();render()}
     else if(c==='voice'||c==='autopause'||c==='map'){S.settings[c]=t.checked;await saveSettings()}
+    else if(c==='voiceId'||t.name==='rate'){S.settings[c||'rate']=c?t.value:+t.value;await saveSettings();ACT['voice-test']()}
     else if(c==='indoor'){indoor=t.checked;if(indoor)stopGps();else startGps();gpsNote()}
     else if(c==='move'){
       const w=workout(t.dataset.id),o=S.plan.workouts.find(x=>x.date===t.value&&x!==w&&!x.done);
