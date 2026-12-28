@@ -27,4 +27,4 @@ Open the app: https://88k7d2cw27-spec.github.io/red-letter/run/ (install it the 
 
 The training and tracking logic is in `run/core.js`. Garmin's FIT format is handled in `run/fit.js`. Test both with `node --test run/*.test.mjs`.
 
-`run/fonts/` holds Barlow, under the SIL Open Font License (license file in the same folder).
+`run/fonts/` holds Hanken Grotesk, under the SIL Open Font License (license file in the same folder).

@@ -136,7 +136,7 @@ function draw(now,t){
   }
   const set=(id,v)=>{const e=$('#'+id);if(e&&e.textContent!==v)e.textContent=v};
   set('l-state',status);$('#l-state').parentNode.classList.toggle('bad',lost);
-  set('l-main',indoor?stats.time:stats.dist);set('l-time',stats.time);set('l-pace',stats.pace);
+  set('l-main',indoor?stats.time:stats.dist);$('#l-main').classList.toggle('long',$('#l-main').textContent.length>6);set('l-time',stats.time);set('l-pace',stats.pace);
   if(left)set('l-left',left.time!=null?C.fmtTime(Math.ceil(left.time)):indoor?stepLen(s,u):s.dist<=1200||left.dist<1000&&u==='km'?`${Math.ceil(left.dist/10)*10} m`:`${C.fmtDist(left.dist,u)} ${u}`);
   if(!pocket.hidden){set('p-main',indoor?stats.time:`${stats.dist} ${u}`);set('p-sub',status||(indoor?'':stats.time))}
 }

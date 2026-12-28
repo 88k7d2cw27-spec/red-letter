@@ -1,16 +1,15 @@
-@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:400;font-display:swap;src:url(fonts/hanken-grotesk-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:600;font-display:swap;src:url(fonts/hanken-grotesk-latin-600-normal.woff2) format('woff2')}
 /* Graphite #222526, Mist Blue #CCDCEF, Coral Pink #FF6574. Coral is for fills; --hot-text is a deeper coral that reads as text.
    --ink-* panels stay graphite in both themes. */
 :root{--bg:#ccdcef;--card:#f5f9fd;--fg:#222526;--mute:#47525f;--line:#b3c6dd;--accent:#ff6574;--on:#222526;--soft:#94abc9;--hot-text:#a81f35;--bar:#222526;--off:#7f93ac;color-scheme:light;
-  --num:'Barlow Semi Condensed',Barlow,system-ui,sans-serif}
+  --num:'Hanken Grotesk',system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#222526;--card:#2f3436;--fg:#eaf1f9;--mute:#aebccc;--line:#454c50;--accent:#ff6574;--on:#222526;--soft:#ccdcef;--hot-text:#ff8f9a;--bar:#ff6574;--off:#5d676e;color-scheme:dark}}
 .card.hero,.map,.bars,main>.profile{--card:#2f3436;--fg:#eaf1f9;--mute:#b7c5d6;--line:#4a5256;--soft:#ccdcef;--hot-text:#ff8f9a;--ink:#222526;background:var(--ink);color:var(--fg)}
 @media (prefers-color-scheme:dark){.card.hero,.map,.bars,main>.profile{--ink:#2f3436;--card:#3b4245}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--fg);font:400 1.0625rem/1.45 Barlow,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1.0625rem/1.45 'Hanken Grotesk',system-ui,sans-serif}
 main{max-width:620px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom))}
 h1,h2,h3,b,strong{font-weight:600}
 h1{font:600 1.9rem/1.15 var(--num);margin:0;text-wrap:balance}
@@ -20,7 +19,7 @@ p{margin:8px 0}
 .mute,small{color:var(--mute)}small{font-size:.92rem}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--fg);outline-offset:2px}
-button,.btn{font:600 1.0625rem/1.2 Barlow,system-ui,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-height:48px;cursor:pointer;
+button,.btn{font:600 1.0625rem/1.2 'Hanken Grotesk',system-ui,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-height:48px;cursor:pointer;
   touch-action:manipulation;user-select:none;-webkit-user-select:none;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 button:active,.btn:active{filter:brightness(.92)}
 .primary{background:var(--accent);color:var(--on);border-color:var(--accent)}
@@ -118,7 +117,8 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;p
 .lv .step.hot .profile rect{fill:currentColor;opacity:.45}.lv .step.hot .profile .now{opacity:1}
 .lv .profile{height:34px;margin:10px 0 0}.lv .profile .now:not(.hot){fill:var(--fg)}
 .lv .main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:14px 0}
-.lv .main .huge{font:600 clamp(6rem,34vw,11rem)/.9 var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.lv .main .huge{font:600 clamp(5rem,31vw,10.5rem)/.95 var(--num);font-variant-numeric:tabular-nums}
+.lv .main .huge.long{font-size:clamp(4rem,25vw,8.5rem)}
 .lv .main>span{color:var(--mute);font-size:1.15rem}
 .lv .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
 .lv .two b{display:block;font:600 clamp(2.4rem,12vw,3.6rem)/1 var(--num);font-variant-numeric:tabular-nums}.lv .two span{color:var(--mute)}
@@ -129,5 +129,5 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;p
 #pocket button.held{background-size:100% 100%;transition:background-size .8s linear}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:10px;padding:12px 18px;z-index:30;width:max-content;max-width:calc(100vw - 36px)}
 #toast:empty{display:none}
-@media (max-height:640px){.lv .main .huge{font-size:5.5rem}.lv .two{margin-top:12px}}
+@media (max-height:640px){.lv .main .huge{font-size:5.5rem}.lv .main .huge.long{font-size:4.6rem}.lv .two{margin-top:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
