@@ -43,6 +43,7 @@ ul{margin:0 0 16px;padding-left:20px}li{margin-bottom:8px}.dark li::marker{color
 .urgent p{max-width:1240px;margin:0 auto;padding-block:14px}.urgent{background:var(--ink);color:var(--cream)}
 .todo{background:var(--ink);color:var(--cream);padding:2px 8px;border-radius:4px;font-size:16px}
 footer{border-top:1px solid var(--ink)}footer .wrap{padding-block:40px;font-size:15px}footer p{max-width:90ch}
+figure{margin:0}.theatre{display:block;width:100%;height:auto;border-radius:6px}figcaption{font-size:15px;margin-top:10px}
 .photo{display:block;width:100%;max-width:460px;height:auto;justify-self:end;border-radius:6px;margin-block:20px}
 @media(max-width:860px){
 .js .menu{display:block}.js nav{display:none;width:100%;padding-bottom:12px}.js nav.open{display:grid}
