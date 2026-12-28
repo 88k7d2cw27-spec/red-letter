@@ -4,11 +4,11 @@ import {face} from './face.mjs';
 process.chdir(import.meta.dirname);
 const d = JSON.parse(r('details.json','utf8'));
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ask = {ahpra:'Ahpra number to add', registration:'Registration type and specialty to add', qualifications:'Qualifications to add', hospitals:'Hospitals to add', training:'Training to add', phone:'Phone to add', email:'Email to add', address:'Address to add', hours:'Hours to add'};
+const ask = {ahpra:'Ahpra number to add', registration:'Registration type and specialty to add', qualifications:'Qualifications to add', hospitals:'Hospitals to add', training:'Training to add', phone:'Phone to add', address:'Address to add', hours:'Hours to add'};
 const val = k => {
   if (!d[k]) return `<span class="todo">${ask[k]}</span>`;
   const v = esc(d[k]);
-  return k==='phone' ? `<a href="tel:${v.replace(/[^+\d]/g,'')}">${v}</a>` : k==='email' ? `<a href="mailto:${v}">${v}</a>` : v;
+  return k==='phone' ? `<a href="tel:${v.replace(/[^+\d]/g,'')}">${v}</a>` : v;
 };
 const fill = s => s.replace(/{{face:(\w+)}}/g,(_,k)=>face(k)).replace(/{{(\w+)}}/g,(m,k)=>['photo','theatre'].includes(k)?m:val(k));
 const menu = [['rhinoplasty','Rhinoplasty'],['facial-nerve','Facial nerve'],['ent','General ENT'],['about','About'],['patients','For patients'],['contact','Contact']];
@@ -38,7 +38,7 @@ copyFileSync('style.css','dist/style.css');
 for (const p of pages) w(`dist/${p.id}.html`, `<!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(p.title)} | ${esc(d.name)}</title><meta name="description" content="${esc(p.desc)}">
-${missing.length?'<meta name="robots" content="noindex">':''}${d.url?`<link rel="canonical" href="${esc(d.url)}/${p.id==='index'?'':p.id+'.html'}">`:''}
+${missing.length||!d.url?'<meta name="robots" content="noindex">':''}${d.url?`<link rel="canonical" href="${esc(d.url)}/${p.id==='index'?'':p.id+'.html'}">`:''}
 ${fonts}<link rel="stylesheet" href="style.css"></head><body>
 ${header(p.id)}<main id="main">${place(p.body,live)}</main>${footer}<script>${js}</script></body></html>`);
 // Preview: every page in one document, switched by the address hash.
