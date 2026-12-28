@@ -10,11 +10,12 @@ const val = k => {
   const v = esc(d[k]);
   return k==='phone' ? `<a href="tel:${v.replace(/[^+\d]/g,'')}">${v}</a>` : v;
 };
-const fill = s => s.replace(/{{face:(\w+)}}/g,(_,k)=>face(k)).replace(/{{(\w+)}}/g,(m,k)=>['photo','theatre'].includes(k)?m:val(k));
+const fill = (s,id) => s.replace(/{{face:(\w+)}}/g,(_,k)=>face(k).replaceAll(`in-${k}`,`in-${k}-${id}`)) // unique per page, as the preview holds every page
+  .replace(/{{(\w+)}}/g,(m,k)=>['photo','theatre'].includes(k)?m:val(k));
 const menu = [['index','Home'],['about','About'],['rhinoplasty','Rhinoplasty'],['facial-nerve','Facial nerve'],['ent','General ENT'],['patients','For patients'],['contact','Contact']];
 const pages = menu.map(m=>m[0]).map(id => {
   const s = r(`pages/${id}.html`,'utf8');
-  return {id, title:s.match(/title: (.*?)-->/)[1], desc:s.match(/desc: (.*?)-->/)[1], body:fill(s.replace(/<!--.*?-->\n/g,''))};
+  return {id, title:s.match(/title: (.*?)-->/)[1], desc:s.match(/desc: (.*?)-->/)[1], body:fill(s.replace(/<!--.*?-->\n/g,''),id)};
 });
 const fonts = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">';
 const header = cur => `<a class="skip" href="#main">Skip to content</a><header class="site"><div class="wrap"><a class="logo" href="index.html">${val('name')}</a><button class="menu" id="menu" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav" aria-label="Main">${menu.map(([i,t])=>`<a href="${i}.html"${i===cur?' aria-current="page"':''}>${t}</a>`).join('')}</nav></div></header>`;
