@@ -11,20 +11,20 @@ const val = k => {
   return k==='phone' ? `<a href="tel:${v.replace(/[^+\d]/g,'')}">${v}</a>` : v;
 };
 const fill = s => s.replace(/{{face:(\w+)}}/g,(_,k)=>face(k)).replace(/{{(\w+)}}/g,(m,k)=>['photo','theatre'].includes(k)?m:val(k));
-const menu = [['rhinoplasty','Rhinoplasty'],['facial-nerve','Facial nerve'],['ent','General ENT'],['about','About'],['patients','For patients'],['contact','Contact']];
-const pages = ['index',...menu.map(m=>m[0])].map(id => {
+const menu = [['index','Home'],['about','About'],['rhinoplasty','Rhinoplasty'],['facial-nerve','Facial nerve'],['ent','General ENT'],['patients','For patients'],['contact','Contact']];
+const pages = menu.map(m=>m[0]).map(id => {
   const s = r(`pages/${id}.html`,'utf8');
   return {id, title:s.match(/title: (.*?)-->/)[1], desc:s.match(/desc: (.*?)-->/)[1], body:fill(s.replace(/<!--.*?-->\n/g,''))};
 });
 const fonts = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">';
 const header = cur => `<a class="skip" href="#main">Skip to content</a><header class="site"><div class="wrap"><a class="logo" href="index.html">${val('name')}</a><button class="menu" id="menu" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav" aria-label="Main">${menu.map(([i,t])=>`<a href="${i}.html"${i===cur?' aria-current="page"':''}>${t}</a>`).join('')}</nav></div></header>`;
-const footer = `<footer><div class="wrap"><p><strong>${val('name')}</strong> &nbsp; Ahpra registration: ${val('ahpra')} &nbsp; ${val('registration')}</p><p>All surgery carries risks. Before going ahead, consider seeking a second opinion from an appropriately qualified health practitioner. This website gives general information and does not replace a consultation.</p></div></footer>`;
+const footer = `<footer><div class="wrap"><p><strong>${val('name')}</strong> &nbsp; Ahpra registration: ${val('ahpra')} &nbsp; ${val('registration')}</p><p>All surgery carries risks, and results vary from person to person. <a href="rhinoplasty.html#risks">Read about the risks of rhinoplasty</a>. Before going ahead, consider seeking a second opinion from an appropriately qualified health practitioner. This website gives general information and does not replace a consultation.</p></div></footer>`;
 const js = `document.documentElement.classList.add('js');const m=document.getElementById('menu'),n=document.getElementById('nav');m.onclick=()=>m.setAttribute('aria-expanded',n.classList.toggle('open'));`;
 const missing = Object.keys(ask).filter(k=>!d[k]); if (d.name.includes('Surname')) missing.unshift('name');
 mkdirSync('dist',{recursive:true});
 // photo/ is not in git. The preview always shows it; the website only once details.json has "photoApproved": true.
 const shots = {
-  photo: {file:'lia.jpg', w:960, h:1200, alt:`Portrait of ${val('name')}`},
+  photo: {file:'lia.jpg', w:960, h:1200, alt:`Portrait of ${val('name')}`, cap:`${val('name')}, ear, nose and throat surgeon`},
   theatre: {file:'theatre.jpg', w:1215, h:960, alt:'Lia and Dr Tuan Pham in scrubs in an operating theatre', cap:'Lia with Dr Tuan Pham'}};
 const place = (html, src) => html.replace(/{{(photo|theatre)}}/g, (_,k) => {
   const x = shots[k]; if (!existsSync('photo/'+x.file)) return '';
@@ -42,7 +42,7 @@ ${missing.length||!d.url?'<meta name="robots" content="noindex">':''}${d.url?`<l
 ${fonts}<link rel="stylesheet" href="style.css"></head><body>
 ${header(p.id)}<main id="main">${place(p.body,live)}</main>${footer}<script>${js}</script></body></html>`);
 // Preview: every page in one document, switched by the address hash.
-const link = s => s.replace(/href="([\w-]+)\.html"/g,(_,i)=>`href="#${i}"`);
+const link = s => s.replace(/href="([\w-]+)\.html(?:#([\w-]+))?"/g,(_,i,h)=>`href="#${h||i}"`);
 w('dist-preview/preview.html', `<!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lia ENT website draft</title><meta name="claude:search" content="Draft website for an ear, nose and throat surgeon, with pages on rhinoplasty, facial nerve reanimation, general ENT, patient information and contact. Butter cream, deep purple and soft lilac, with an anatomical profile drawing. Details still to add are shown as dark tags.">
