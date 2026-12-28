@@ -34,6 +34,7 @@ const place = (html, src) => html.replace(/{{(photo|theatre)}}/g, (_,k) => {
 });
 const live = f => d.photoApproved === true && (copyFileSync('photo/'+f,'dist/'+f), f);
 const inline = f => 'data:image/jpeg;base64,'+r('photo/'+f,'base64');
+copyFileSync('style.css','dist/style.css');
 for (const p of pages) w(`dist/${p.id}.html`, `<!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(p.title)} | ${esc(d.name)}</title><meta name="description" content="${esc(p.desc)}">
