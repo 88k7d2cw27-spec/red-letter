@@ -27,12 +27,12 @@ function fitnessNote(){
   return `<div class="note"><b>You're ${S.settings.vdot?'fitter than your plan thinks':'ready for target paces'}</b><p>Your ${esc(x.name)} in ${C.fmtTime(x.s)} points to ${S.settings.vdot?'faster training paces':'these training paces'}.</p><div class="row"><button data-a="fit-yes" class="primary">Update my paces</button><button data-a="fit-no" class="plain">Not now</button></div></div>`;
 }
 function workoutCard(w,label){
-  return `<div class="card"><small>${label}</small><h1>${esc(w.title)}</h1><p class="mute">${lengthOf(w)}</p>${profile(w.steps,S.settings.vdot,S.plan.goal)}<p>${esc(w.why)}</p>
+  return `<div class="card hero"><small>${label}</small><h1>${esc(w.title)}</h1><p class="mute">${lengthOf(w)}</p>${profile(w.steps,S.settings.vdot,S.plan.goal)}<p>${esc(w.why)}</p>
   <div class="row"><a class="btn primary grow" href="#/start/${esc(w.id)}">Start</a><a class="btn" href="#/workout/${esc(w.id)}">Details</a></div></div>`;
 }
 function vToday(){
   const d=today(),p=S.plan,mon=C.monday(d);
-  if(!p)return head('second wind')+`${fitnessNote()}<div class="card"><h1>Train for something</h1>${profile([{time:600,zone:'easy'},{repeat:5,steps:[{time:200,zone:'interval'},{time:120,zone:'easy'}]},{time:600,zone:'easy'}])}
+  if(!p)return head('second wind')+`${fitnessNote()}<div class="card hero"><h1>Train for something</h1>${profile([{time:600,zone:'easy'},{repeat:5,steps:[{time:200,zone:'interval'},{time:120,zone:'easy'}]},{time:600,zone:'easy'}])}
     <p>Pick a goal and the days you can run. You'll get a week-by-week plan with paces to suit you, and a voice to guide each run.</p>
     <a class="btn primary wide" href="#/setup">Build my plan</a></div><a class="btn wide" href="#/start">Just run</a>`;
   const now=p.workouts.filter(w=>w.date===d),w=now.find(w=>!w.done&&!w.skipped)||now[0],next=p.workouts.find(x=>x.date>d&&!x.done&&!x.skipped);

@@ -27,6 +27,6 @@ export function routeMap(pts,tiles){
   let img='';
   if(tiles)for(let x=Math.floor(ox/256);x*256<ox+W;x++)for(let y=Math.floor(oy/256);y*256<oy+H;y++)
     if(x>=0&&y>=0&&x<2**z&&y<2**z)img+=`<img alt="" src="https://tile.openstreetmap.org/${z}/${x}/${y}.png" style="left:${(x*256-ox).toFixed(1)}px;top:${(y*256-oy).toFixed(1)}px">`;
-  const dot=(p,f)=>{const [x,y]=at(p).split(',');return `<circle cx="${x}" cy="${y}" r="6" fill="${f}" stroke="${tiles?'#1d4fd7':'var(--accent)'}" stroke-width="3"/>`};
-  return `<div class="map" role="img" aria-label="Route of this run">${img}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${tiles?draw('#fff',8):''}${draw(tiles?'#1d4fd7':'var(--accent)',4)}${dot(P[0],'#fff')}${dot(P[P.length-1],tiles?'#1d4fd7':'var(--accent)')}</svg>${tiles?'<small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</small>':''}</div>`;
+  const dot=(p,f)=>{const [x,y]=at(p).split(',');return `<circle cx="${x}" cy="${y}" r="6" fill="${f}" stroke="${tiles?'#ff6574':'var(--accent)'}" stroke-width="3"/>`};
+  return `<div class="map" role="img" aria-label="Route of this run">${img}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${tiles?draw('#222526',8):''}${draw(tiles?'#ff6574':'var(--accent)',4)}${dot(P[0],'#fff')}${dot(P[P.length-1],tiles?'#ff6574':'var(--accent)')}</svg>${tiles?'<small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</small>':''}</div>`;
 }
