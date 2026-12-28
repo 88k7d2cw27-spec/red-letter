@@ -33,7 +33,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{display:flex;align-items:center
 .trio a{text-decoration:none;display:flex;flex-direction:column;border-top:2px solid;padding-top:20px}.trio b{margin-top:auto;font-weight:600;text-decoration:underline;text-underline-offset:4px}.trio a:hover b{text-decoration-thickness:3px}.trio h2{font-size:30px;margin-bottom:12px}
 .dark{background:var(--ink);color:var(--cream)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px 64px;align-items:start}
-.top .wrap{align-items:end}.top h1{margin:0}.top p{margin:0;font-size:19px}
+.top .wrap{align-items:end}.top h1{margin:0}.top p{margin:0;font-size:19px}.top .acts{margin-top:20px}
 .steps{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
 .steps li{position:relative;padding-top:30px}.steps li::before{content:"";position:absolute;top:0;left:0;width:14px;height:14px;border-radius:50%;background:var(--accent)}.steps li::after{content:"";position:absolute;top:6px;left:22px;right:-24px;height:2px;background:var(--ink)}.steps li:last-child::after{display:none}
 .rows{margin:0 0 24px}.rows div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:4px 40px;padding-block:18px;border-top:1px solid var(--ink)}
