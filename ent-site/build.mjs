@@ -4,7 +4,7 @@ import {face} from './face.mjs';
 process.chdir(import.meta.dirname);
 const d = JSON.parse(r('details.json','utf8'));
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ask = {ahpra:'Ahpra number to add', registration:'Registration type and specialty to add', qualifications:'Qualifications to add', hospitals:'Hospitals to add', training:'Training to add', languages:'Languages to add', phone:'Phone to add', email:'Email to add', address:'Address to add', hours:'Hours to add'};
+const ask = {ahpra:'Ahpra number to add', registration:'Registration type and specialty to add', qualifications:'Qualifications to add', hospitals:'Hospitals to add', training:'Training to add', phone:'Phone to add', email:'Email to add', address:'Address to add', hours:'Hours to add'};
 const val = k => {
   if (!d[k]) return `<span class="todo">${ask[k]}</span>`;
   const v = esc(d[k]);
