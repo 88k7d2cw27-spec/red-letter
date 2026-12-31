@@ -67,6 +67,8 @@ h1{font-size:1.3rem;margin:0}
 body.has-books:not(.reading) :is(#demo,#drop p){display:none}
 @media (min-width:700px) and (min-height:600px){#lib{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:28px 22px}}
 #bname{display:block}
+#bcov{display:flex;gap:16px;align-items:center}#bpic{width:72px;flex:none}#bpic .cover b{font-size:.6rem}#bcov .btn{display:inline-flex;align-items:center}#bmsg{margin:6px 0 0;font-size:.85rem}
+#bfile{position:absolute;width:1px;height:1px;opacity:0}
 #bnew{display:block;width:100%;margin-top:6px;font:inherit;padding:10px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 /* Quick speed list */
 #quick{position:fixed;z-index:20;width:232px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #0004}
@@ -96,6 +98,7 @@ dialog::backdrop{background:#0008}
 <dialog id="bdlg" aria-labelledby="bttl">
   <b id="bttl">Edit book</b>
   <label class="ctl" id="bname">Name<input id="bnew" type="text" maxlength="200" autocomplete="off" enterkeyhint="done"></label>
+  <div class="ctl" id="bcov"><span id="bpic"></span><div><label class="btn" for="bfile">Choose cover picture</label><input type="file" id="bfile" accept="image/*"><p class="mute" id="bmsg" role="status"></p></div></div>
   <p class="mute"><small id="binfo"></small></p>
   <div class="row"><button id="bdel">Remove book</button><button id="bcancel">Cancel</button><button id="bsave" class="primary">Save</button></div>
 </dialog>
@@ -300,7 +303,7 @@ const keep=(b,k)=>db('readwrite',(meta,text)=>{
   /* a name the reader chose, or an earlier cover, survives adding the file again */
   old.onsuccess=()=>{
     const m=old.result||{};
-    meta.put({...m,key:k,name:m.renamed?m.name:b.name,count:b.words.length,opened:Date.now(),cover:cover||m.cover});
+    meta.put({...m,key:k,name:m.renamed?m.name:b.name,count:b.words.length,opened:Date.now(),cover:m.picked?m.cover:cover||m.cover});
   };
   return text.put({key:k,...rest,words:b.words.join(' ')});
 });
@@ -334,7 +337,7 @@ async function shelf(){
     open.append(coverOf(m),bar,el('span','name',m.name),el('small','mute',done?done+'% read':'Not started'));
     open.setAttribute('aria-label',m.name+', '+(done?done+'% read':'not started'));
     open.onclick=()=>reopen(m.key);
-    more.setAttribute('aria-label','Rename or remove '+m.name);more.onclick=()=>edit(m);
+    more.setAttribute('aria-label','Edit '+m.name);more.onclick=()=>edit(m);
     li.append(open,more);return li;
   }));
   $('shelf').hidden=!list.length||!$('reader').hidden;
@@ -342,7 +345,7 @@ async function shelf(){
 /* Rename or remove one book */
 let editing=null;
 function edit(m){
-  editing=m;
+  editing={...m};$('bpic').replaceChildren(coverOf(m));$('bmsg').textContent='';
   $('bnew').value=m.name;$('bdel').textContent='Remove book';
   $('binfo').textContent=m.count.toLocaleString()+' words. Removing a book doesn’t delete your original file.';
   $('bdlg').showModal();
@@ -721,23 +724,7 @@ async function loadEpub(file,id){
   b.chapters=toc.filter(c=>c.i<b.words.length).map(({t,i})=>({t,i})).sort((x,y)=>x.i-y.i);
   const title=tags(opf,'title')[0]?.textContent.replace(/\s+/g,' ').trim();
   if(title)b.name=title;
-  /* Cover: named in the book's details, else the first picture in its cover page or opening section */
-  try{
-    const all=[...items.values()],pic=e=>e&&/^image\//.test(e.getAttribute('media-type')||'')?resolve(e.getAttribute('href'),opfPath).path:null;
-    const named=tags(opf,'meta').find(e=>e.getAttribute('name')==='cover')?.getAttribute('content');
-    let path=pic(all.find(e=>(e.getAttribute('properties')||'').split(' ').includes('cover-image')))||pic(items.get(named));
-    if(!path){
-      const guide=tags(opf,'reference').find(e=>e.getAttribute('type')==='cover')||spine[0];
-      const from=resolve(guide.getAttribute('href'),opfPath).path,doc=await xml(from,'text/html');
-      const img=doc?.querySelector('img,image'),href=img?.getAttribute('src')||img?.getAttribute('xlink:href')||img?.getAttribute('href');
-      if(href)path=resolve(href,from).path;
-    }
-    const f=path&&zip.file(path);
-    if(f){
-      const type={svg:'image/svg+xml',png:'image/png',gif:'image/gif',webp:'image/webp'}[path.split('.').pop().toLowerCase()]||'image/jpeg';
-      b.cover=await pictureCover(new Blob([await f.async('arraybuffer')],{type}));
-    }
-  }catch{} /* it gets a plain cover instead */
+  b.cover=await epubCover(zip,opf,{tags,xml,items,spine,find:(href,from=opfPath)=>resolve(href,from).path});
   return b;
 }
 
@@ -749,17 +736,60 @@ function shrink(src,w,h){
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
   return c.toDataURL('image/jpeg',.82);
 }
-async function pictureCover(blob){
+async function pictureCover(blob,tall){
   const url=URL.createObjectURL(blob);
-  try{const img=new Image();img.src=url;await img.decode();return shrink(img,img.naturalWidth,img.naturalHeight)}
+  try{const img=new Image();img.src=url;await img.decode();
+    const w=img.naturalWidth,h=img.naturalHeight;
+    if(w<100||h<100||tall&&h<w*1.1)return null;
+    return shrink(img,img.naturalWidth,img.naturalHeight)}
   finally{URL.revokeObjectURL(url)}
+}
+/* EPUBs record their cover in many ways, not always correctly: try each likely
+   place in turn until one holds a real picture */
+async function epubCover(zip,opf,{tags,xml,items,spine,find}){
+  const TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',avif:'image/avif'};
+  const ext=path=>path.split('.').pop().toLowerCase(),attr=(e,name)=>e?.getAttribute(name)||'';
+  const names=new Map(Object.keys(zip.files).map(n=>[n.toLowerCase(),n])),tried=new Set();
+  /* the picture at a path, unless it's missing, tiny, or (where asked) not book-shaped */
+  const picture=async(path,tall)=>{
+    try{
+      const name=names.get(path.toLowerCase());if(!name||tried.has(name+tall))return null;
+      tried.add(name+tall);
+      const blob=new Blob([await zip.file(name).async('arraybuffer')],{type:TYPES[ext(name)]||'image/jpeg'});
+      return await pictureCover(blob,tall);
+    }catch{return null}
+  };
+  /* the first good picture inside one of the book's pages */
+  const inPage=async(path,tall)=>{
+    try{
+      let doc=await xml(path,'application/xhtml+xml');
+      if(!doc||tags(doc,'parsererror').length)doc=await xml(path,'text/html');
+      for(const e of doc?[...tags(doc,'img'),...tags(doc,'image')]:[]){
+        const href=attr(e,'src')||attr(e,'xlink:href')||attr(e,'href'),c=href&&!/^data:/.test(href)&&await picture(find(href,path),tall);
+        if(c)return c;
+      }
+    }catch{}
+    return null;
+  };
+  const at=(href,tall)=>TYPES[ext(href)]?picture(find(href),tall):inPage(find(href),tall);
+  const all=[...items.values()],named=attr(tags(opf,'meta').find(e=>attr(e,'name')==='cover'),'content');
+  const places=[
+    ...all.filter(e=>attr(e,'properties').split(' ').includes('cover-image')).map(e=>()=>at(attr(e,'href'))),
+    ()=>items.has(named)?at(attr(items.get(named),'href')):named.includes('.')?at(named):null,
+    ...tags(opf,'reference').filter(e=>attr(e,'type')==='cover').map(e=>()=>at(attr(e,'href'))),
+    ...all.filter(e=>TYPES[ext(attr(e,'href'))]&&/cover/i.test(attr(e,'id')+' '+attr(e,'href'))).map(e=>()=>at(attr(e,'href'),true)),
+    ()=>picture('iTunesArtwork'),
+    ...spine.slice(0,3).map(e=>()=>at(attr(e,'href'),true)),
+  ];
+  for(const look of places){try{const c=await look();if(c)return c}catch{}}
+  return null; /* it gets a plain cover instead */
 }
 /* a PDF's cover is its first page */
 async function pdfCover(pdf){
   const page=await pdf.getPage(1),v=page.getViewport({scale:1}),view=page.getViewport({scale:480/v.width});
   const c=document.createElement('canvas');c.width=Math.round(view.width);c.height=Math.round(view.height);
   const job=page.render({canvasContext:c.getContext('2d'),viewport:view});
-  const late=setTimeout(()=>job.cancel(),6000);
+  const late=setTimeout(()=>job.cancel(),20000);
   try{await job.promise}finally{clearTimeout(late)}
   return shrink(c,c.width,c.height);
 }
@@ -934,10 +964,20 @@ $('bcancel').onclick=()=>$('bdlg').close();
 async function rename(){
   const name=$('bnew').value.replace(/\s+/g,' ').trim();if(!name)return $('bnew').focus();
   $('bdlg').close();
-  if(name!==editing.name)await amend(editing.key,{name,renamed:true});
+  const changes={};
+  if(name!==editing.name)Object.assign(changes,{name,renamed:true});
+  if(editing.picked)Object.assign(changes,{cover:editing.cover,picked:true});
+  if(Object.keys(changes).length)await amend(editing.key,changes);
   shelf();
 }
 $('bsave').onclick=rename;
+$('bfile').onchange=async e=>{
+  const f=e.target.files[0],m=editing;e.target.value='';if(!f)return;
+  let c=null;try{c=await pictureCover(f)}catch{}
+  if(m!==editing)return;
+  $('bmsg').textContent=c?'Tap Save to keep it.':'Couldn’t use that picture. Try another one.';
+  if(c){editing.cover=c;editing.picked=true;$('bpic').replaceChildren(coverOf(editing))}
+};
 $('bnew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rename()}};
 $('bdel').onclick=async()=>{
   if($('bdel').textContent==='Remove book'){$('bdel').textContent='Tap again to remove';return}
